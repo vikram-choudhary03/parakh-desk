@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+/* Parakh — "ledger and attestation". Light only. */
+:root {
+  --paper: #f3f5f2; /* ledger page */
+  --leaf: #ffffff; /* raised sheet: tip box, popovers, open stock */
+  --well: #e9ede8; /* inset: inputs, tracks */
+  --ink: #1a2130; /* blue-black fountain-pen ink */
+  --ink-2: #3a4252; /* secondary emphasis */
+  --pencil: #5c6573; /* notes, labels */
+  --faint: #8a929d; /* disabled, tertiary */
+  --rule: #d3dae4; /* ledger ruled lines */
+  --rule-soft: #e3e8ee;
+  --stamp: #4a2ea3; /* violet stamp ink: attestation, primary action, focus */
+  --stamp-wash: #efebfa;
+  --margin: #b3242d; /* ledger margin red: breaches and critical only */
+  --margin-wash: #fbecec;
+  --up: #00806a; /* forecast above 50% (validated pair) */
+  --up-wash: #e3f2ee;
+  --down: #b4561c; /* forecast below 50% */
+  --down-wash: #f8ece3;
+  --checking: #8a6a00; /* amber: being checked */
+  --checking-wash: #fbf4dd;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-move: cubic-bezier(0.77, 0, 0.175, 1);
+
+  --r-control: 6px;
+  --r-float: 10px;
+  --r-stamp: 2px;
+
+  --shadow-float: 0 0 0 1px rgb(26 33 48 / 0.06), 0 2px 4px -1px rgb(26 33 48 / 0.06), 0 8px 24px -6px rgb(26 33 48 / 0.12);
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-leaf: var(--leaf);
+  --color-well: var(--well);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-pencil: var(--pencil);
+  --color-faint: var(--faint);
+  --color-rule: var(--rule);
+  --color-rule-soft: var(--rule-soft);
+  --color-stamp: var(--stamp);
+  --color-stamp-wash: var(--stamp-wash);
+  --color-margin: var(--margin);
+  --color-margin-wash: var(--margin-wash);
+  --color-up: var(--up);
+  --color-up-wash: var(--up-wash);
+  --color-down: var(--down);
+  --color-down-wash: var(--down-wash);
+  --color-checking: var(--checking);
+  --color-checking-wash: var(--checking-wash);
+
+  --font-sans: var(--font-anek-latin), var(--font-anek-deva), ui-sans-serif, system-ui, sans-serif;
+
+  /* 1.25 scale from 15px */
+  --text-cap: 12px;
+  --text-cap--line-height: 16px;
+  --text-body: 15px;
+  --text-body--line-height: 23px;
+  --text-h4: 19px;
+  --text-h4--line-height: 25px;
+  --text-h3: 23px;
+  --text-h3--line-height: 29px;
+  --text-h2: 29px;
+  --text-h2--line-height: 34px;
+  --text-h1: 36px;
+  --text-h1--line-height: 40px;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-anek-latin), var(--font-anek-deva), ui-sans-serif, system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 23px;
+  font-variation-settings: "wdth" 100;
+}
+
+[lang="hi"] {
+  font-family: var(--font-anek-deva), var(--font-anek-latin), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.6;
+}
+
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
+.num { font-variant-numeric: tabular-nums lining-nums; }
+.wide { font-variation-settings: "wdth" 118; }
+.condensed { font-variation-settings: "wdth" 84; }
+
+/* Visible keyboard focus in stamp ink */
+:focus-visible {
+  outline: 2px solid var(--stamp);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+::selection { background: var(--stamp-wash); color: var(--ink); }
+
+/* Ledger: ruled rows */
+.ledger-row + .ledger-row { border-top: 1px solid var(--rule); }
+
+/* Press feedback */
+.press { transition: transform 120ms var(--ease-out), background-color 150ms var(--ease-out), color 150ms var(--ease-out), border-color 150ms var(--ease-out); }
+.press:active:not(:disabled) { transform: scale(0.97); }
+
+/* Grey static for held-back noise */
+.static {
+  background-color: #eef0f0;
+  background-image:
+    repeating-linear-gradient(45deg, rgb(92 101 115 / 0.07) 0 1px, transparent 1px 5px),
+    repeating-linear-gradient(-45deg, rgb(92 101 115 / 0.05) 0 1px, transparent 1px 6px);
+}
+
+/* Rubber stamp */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 2px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--r-stamp);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variation-settings: "wdth" 88;
+  white-space: nowrap;
+  mix-blend-mode: multiply;
+}
+.stamp-tilt { transform: rotate(-2.5deg); }
+
+@keyframes stamp-press {
+  0% { opacity: 0; transform: rotate(-2.5deg) scale(1.08); }
+  60% { opacity: 1; transform: rotate(-2.5deg) scale(0.98); }
+  100% { opacity: 1; transform: rotate(-2.5deg) scale(1); }
+}
+.stamp-land { animation: stamp-press 160ms var(--ease-out) both; }
+
+/* Agent waveform: the only ambient motion, only while working */
+@keyframes wave {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+.wave span {
+  display: block;
+  width: 2px;
+  height: 10px;
+  border-radius: 1px;
+  background: currentColor;
+  transform-origin: center;
+  animation: wave 900ms var(--ease-move) infinite;
+}
+.wave span:nth-child(2) { animation-delay: -150ms; }
+.wave span:nth-child(3) { animation-delay: -300ms; }
+.wave span:nth-child(4) { animation-delay: -450ms; }
+
+@keyframes shimmer {
+  from { background-position: -200px 0; }
+  to { background-position: 200px 0; }
+}
+.skeleton {
+  background: linear-gradient(90deg, var(--well) 0, #f4f6f3 80px, var(--well) 160px) no-repeat;
+  background-size: 400px 100%;
+  background-color: var(--well);
+  animation: shimmer 1.4s linear infinite;
+  border-radius: 4px;
+}
+
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in 120ms var(--ease-out) both; }
+
+/* Radix popover entrance from trigger */
+@keyframes pop-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+.pop {
+  transform-origin: var(--radix-popover-content-transform-origin);
+  animation: pop-in 160ms var(--ease-out);
+}
+
+@keyframes dots { 0%, 20% { opacity: 0.2; } 50% { opacity: 1; } 100% { opacity: 0.2; } }
+.dots span { animation: dots 1.2s infinite; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+
+/* 100-dot chance chart: dots change colour one by one on a re-run */
+.dot { transition: background-color 260ms var(--ease-out), border-color 260ms var(--ease-out); }
+
+/* Side sheet for one stock (Radix Dialog) */
+@keyframes sheet-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+.sheet { animation: sheet-in 220ms var(--ease-out); }
+.scrim { animation: scrim-in 180ms var(--ease-out); }
+
+@media (prefers-reduced-motion: reduce) {
+  .dot { transition: none; }
+  .sheet, .scrim { animation: fade-in 120ms linear; }
+  .wave span, .skeleton, .dots span { animation: none; }
+  .stamp-land { animation: fade-in 120ms linear both; }
+  .pop { animation: fade-in 120ms linear; }
+  .press:active:not(:disabled) { transform: none; }
+}

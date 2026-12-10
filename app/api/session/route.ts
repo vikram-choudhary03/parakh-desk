@@ -1,0 +1,12 @@
+import type { NextRequest } from "next/server";
+import type { RunResult } from "@/lib/types";
+import { kvGet } from "@/lib/store/redis";
+import { readLedger } from "@/lib/ledger";
+
+
+export async function GET(req: NextRequest) {
+  const sessionId = req.nextUrl.searchParams.get("sessionId") ?? "";
+  if (!/^[A-Za-z0-9_-]{8,64}$/.test(sessionId)) return Response.json({ error: "Invalid sessionId" }, { status: 400 });
+  const [run, ledger] = await Promise.all([kvGet<RunResult>(`run:${sessionId}`), readLedger(sessionId)]);
+  return Response.json({ run: run ?? null, ledger }, { headers: { "Cache-Control": "no-store" } });
+}
