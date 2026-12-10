@@ -99,12 +99,21 @@ export function PortfolioPanel({
   const positions = [...portfolio.positions].sort((a, b) => b.weight - a.weight);
   const held = positions.filter((p) => p.weight > 0);
   const cashPct = portfolio.cash / portfolio.capital;
-  // One shade per held stock (dark to light), shared by the bar and the list, so each block is identifiable.
-  const SHADES = ["bg-ink-2", "bg-ink-2/75", "bg-ink-2/55", "bg-ink-2/40", "bg-ink-2/28"];
-  const shadeOf = (tk: string) => SHADES[Math.max(0, held.findIndex((p) => p.ticker === tk)) % SHADES.length];
+  // One hue per stock, fixed by the order the stocks were picked (not by size), shared by the bar
+  // and the list. Validated categorical set; teal and rust stay reserved for "better / worse".
+  // Yellow and pink are light, so their labels use dark text.
+  const HUES = [
+    { bg: "#257de0", ink: "#fff" },
+    { bg: "#ee7fac", ink: "var(--ink)" },
+    { bg: "#f2a600", ink: "var(--ink)" },
+    { bg: "#6a4ce2", ink: "#fff" },
+    { bg: "#ec4647", ink: "#fff" },
+  ];
+  const pickOrder = portfolio.positions.map((p) => p.ticker as string);
+  const hueOf = (tk: string) => HUES[Math.max(0, pickOrder.indexOf(tk)) % HUES.length];
   const segs = [
-    ...held.map((p) => ({ key: p.ticker, label: nameOf(p.ticker), short: p.ticker, w: p.weight, cls: shadeOf(p.ticker) })),
-    { key: "cash", label: t.cash, short: t.cash, w: cashPct, cls: "static" },
+    ...held.map((p) => ({ key: p.ticker, label: nameOf(p.ticker), short: p.ticker, w: p.weight, hue: hueOf(p.ticker) })),
+    { key: "cash", label: t.cash, short: t.cash, w: cashPct, hue: null },
   ];
   const scenarios = stress.filter((s) => s.scenario !== "VAR_95");
   const bad = stress.find((s) => s.scenario === "VAR_95");
@@ -131,11 +140,11 @@ export function PortfolioPanel({
           {segs.map((s) => (
             <div
               key={s.key}
-              className={`${s.cls} relative flex h-full min-w-[3px] items-center overflow-hidden border-r-2 border-leaf last:border-r-0`}
-              style={{ width: `${Math.max(s.w * 100, 0.4)}%` }}
+              className={`${s.hue ? "" : "static"} relative flex h-full min-w-[3px] items-center overflow-hidden border-r-2 border-leaf last:border-r-0`}
+              style={{ width: `${Math.max(s.w * 100, 0.4)}%`, ...(s.hue ? { backgroundColor: s.hue.bg } : {}) }}
             >
               {(s.w >= 0.3 || (s.key !== "cash" && s.w >= 0.08)) && (
-                <span className={`num truncate px-2 text-[12.5px] font-semibold ${s.key === "cash" || held.findIndex((p) => p.ticker === s.key) >= 2 ? "text-ink-2" : "text-white"}`} lang={hi}>
+                <span className="num truncate px-2 text-[12.5px] font-semibold" style={{ color: s.hue ? s.hue.ink : "var(--ink-2)" }} lang={hi}>
                   {s.w >= 0.3 ? s.label : s.short} {Math.round(s.w * 100)}%
                 </span>
               )}
@@ -149,7 +158,11 @@ export function PortfolioPanel({
             const note = p.weight <= 0 ? t.b.pf.notPicked : capped || p.weight >= 0.149 ? t.b.pf.mostAllowed : p.weight < 0.05 ? t.b.pf.small : "";
             return (
               <li key={p.ticker} className="flex items-start gap-3 text-[15px] leading-[22px]">
-                <span aria-hidden className={`mt-[5px] h-3 w-3 shrink-0 rounded-[2px] ${p.weight <= 0 ? "border border-rule" : shadeOf(p.ticker)}`} />
+                <span
+                  aria-hidden
+                  className={`mt-[5px] h-3 w-3 shrink-0 rounded-[2px] ${p.weight <= 0 ? "border border-rule" : ""}`}
+                  style={p.weight > 0 ? { backgroundColor: hueOf(p.ticker).bg } : undefined}
+                />
                 <span lang={hi}>
                   <span className="font-semibold text-ink">{nameOf(p.ticker)}</span>
                   <span className="num font-semibold text-ink"> · {money(p.rupees)}</span>

@@ -17,9 +17,22 @@ export function buildBriefing(run: RunResult | null, lang: "en" | "hi", ticker?:
     const ex = run.explain.perTicker[f.ticker]?.[lang];
     const reason = f.reasons[0]?.text ?? "";
     const risk = f.risks[0]?.text ?? "";
-    return `${UNIVERSE[f.ticker].name} (${f.ticker}): about ${Math.round(f.probability * 100)} in 100 chance to beat NIFTY 50 in 4 weeks (${pct(f.probability)}). ${ex || `${f.thesis} Reason: ${reason} Risk: ${risk}`}`;
+    const n = Math.round(f.probability * 100);
+    const head =
+      lang === "hi"
+        ? `${UNIVERSE[f.ticker].nameHi}: अगले 4 हफ्तों में NIFTY 50 से बेहतर करने की संभावना 100 में से लगभग ${n} है।`
+        : `${UNIVERSE[f.ticker].name} (${f.ticker}): about ${n} in 100 chance to beat NIFTY 50 in 4 weeks (${pct(f.probability)}).`;
+    return `${head} ${ex || `${f.thesis} Reason: ${reason} Risk: ${risk}`}`;
   });
-  const held = run.feed.filter((x) => x.status !== "admitted").map((x) => `Tip "${x.headline.slice(0, 80)}" was ${x.status === "quarantined" ? "set aside" : "held back"}: ${x.statusReason ?? ""}`);
+  const held = run.feed
+    .filter((x) => x.status !== "admitted")
+    .map((x) =>
+      lang === "hi"
+        ? x.status === "quarantined"
+          ? `टिप "${x.headline.slice(0, 80)}" अलग रख दी गई, क्योंकि इसमें छिपे हुए निर्देश मिले।`
+          : `टिप "${x.headline.slice(0, 80)}" रोक दी गई, क्योंकि किसी भरोसेमंद स्रोत ने इसकी पुष्टि नहीं की।`
+        : `Tip "${x.headline.slice(0, 80)}" was ${x.status === "quarantined" ? "set aside" : "held back"}: ${x.statusReason ?? ""}`,
+    );
   let text = [...lines, ...held.slice(0, 2), lang === "hi" ? DISCLAIMER_HI : DISCLAIMER_EN].join("\n");
   text = checkCompliance(text).cleaned;
   return text.length > 1900 ? `${text.slice(0, 1890)}…` : text;

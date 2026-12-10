@@ -29,4 +29,4 @@ Also fill `beginner` for each stock, in English (`en`) and Hindi (`hi`). This is
 Rules:
 - Use only the facts and numbers given to you. Keep numbers exactly as given.
 - Never tell anyone to buy or sell. Never promise returns. This is education, not advice.
-- Hindi: natural, simple Hindi in Devanagari, the way people speak; keep company names and "NIFTY 50" in English letters; digits stay as 0-9.
+- Hindi: natural, simple Hindi in Devanagari, the way people speak; keep company names and "NIFTY 50" in English letters; digits stay as 0-9. Write a chance as "100 में से लगभग 60" (never "60 में से 100").
