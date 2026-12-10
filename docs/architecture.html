@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Parakh architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #ffffff; --ink: #1A2130; --pencil: #5C6573; --rule: #D3DAE4;
+    --stamp: #4A2EA3; --stamp-soft: #F1EDFB; --teal: #00806A; --teal-soft: #E8F4F1;
+    --rust: #B4561C; --rust-soft: #FBEFE7;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--paper); font-family: "Anek Latin", system-ui, sans-serif; color: var(--ink); }
+  #canvas { position: relative; width: 1760px; height: 740px; padding: 0; }
+  h1 { position: absolute; left: 32px; top: 22px; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+  h1 span { font-weight: 400; color: var(--pencil); font-size: 20px; margin-left: 12px; }
+  .stage { position: absolute; top: 84px; font-size: 17px; font-weight: 700; color: var(--pencil); }
+  .stage b { display: inline-flex; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--pencil);
+             align-items: center; justify-content: center; font-size: 14px; margin-right: 8px; }
+  .stage-line { position: absolute; top: 118px; height: 2px; background: var(--rule); }
+
+  .box { position: absolute; width: 214px; border-radius: 12px; padding: 11px 14px 12px; background: #fff; }
+  .box .name { font-size: 20px; font-weight: 700; line-height: 1.1; }
+  .box .job { font-size: 16px; line-height: 1.25; color: var(--ink); margin-top: 4px; }
+  .box .tag { display: inline-block; margin-top: 7px; font-size: 12.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; }
+  .ai { border: 2.5px solid var(--stamp); }
+  .ai .tag { background: var(--stamp-soft); color: var(--stamp); }
+  .code { border: 2px dashed var(--pencil); }
+  .code .tag { background: #EEF1F4; color: var(--pencil); }
+  .io { border: 2px solid var(--teal); }
+  .io .tag { background: var(--teal-soft); color: var(--teal); }
+  .store .rows { margin-top: 6px; font-size: 13.5px; line-height: 1.45; color: var(--pencil); }
+  .store .rows div { border-top: 1px solid var(--rule); padding-top: 2px; }
+  .chip { position: absolute; font-size: 15px; font-weight: 600; padding: 4px 10px; border-radius: 8px; }
+  .ok { background: var(--teal-soft); color: var(--teal); border: 1.5px solid var(--teal); }
+  .no { background: var(--rust-soft); color: var(--rust); border: 1.5px solid var(--rust); }
+  svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+  .lbl { font-size: 14px; font-weight: 600; fill: var(--pencil); }
+  .legend { position: absolute; left: 32px; bottom: 20px; display: flex; gap: 28px; font-size: 15px; color: var(--pencil); align-items: center; }
+  .legend i { display: inline-block; width: 26px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: -3px; }
+</style>
+</head>
+<body>
+<div id="canvas">
+  <h1>Parakh <span>how the research desk checks a tip, debates it and explains it</span></h1>
+
+  <!-- Stage headers -->
+  <div class="stage" style="left:32px">Input</div>
+  <div class="stage" style="left:278px"><b>1</b>Check the tip</div>
+  <div class="stage" style="left:524px"><b>2</b>Collect facts</div>
+  <div class="stage" style="left:770px"><b>3</b>Debate</div>
+  <div class="stage" style="left:1262px"><b>4</b>Check and decide</div>
+  <div class="stage" style="left:1508px"><b>5</b>Explain</div>
+  <div class="stage-line" style="left:32px;width:214px"></div>
+  <div class="stage-line" style="left:278px;width:214px"></div>
+  <div class="stage-line" style="left:524px;width:214px"></div>
+  <div class="stage-line" style="left:770px;width:460px"></div>
+  <div class="stage-line" style="left:1262px;width:214px"></div>
+  <div class="stage-line" style="left:1508px;width:214px"></div>
+
+  <!-- Input -->
+  <div class="box io" id="tip" style="left:32px;top:300px">
+    <div class="name">Your tip</div>
+    <div class="job">WhatsApp forward, headline or document</div>
+    <div class="tag">untrusted text</div>
+  </div>
+
+  <!-- 1 Check the tip -->
+  <div class="box ai" id="sentinel" style="left:278px;top:150px">
+    <div class="name">Sentinel</div>
+    <div class="job">Spots hidden instructions and hype</div>
+    <div class="tag">AI · Gemini Flash-Lite</div>
+  </div>
+  <div class="box ai" id="chief" style="left:278px;top:300px">
+    <div class="name">Chief</div>
+    <div class="job">Finds which stock it is about</div>
+    <div class="tag">AI · Gemini Flash-Lite</div>
+  </div>
+  <div class="box ai" id="verifier" style="left:278px;top:450px">
+    <div class="name">Verifier</div>
+    <div class="job">Searches NSE filings and major news</div>
+    <div class="tag">AI · Gemini Flash-Lite</div>
+  </div>
+  <div class="chip ok" id="admitted" style="left:278px;top:596px">✓ Confirmed: used as evidence</div>
+  <div class="chip no" id="held" style="left:278px;top:640px">✕ Fake or poisoned: set aside</div>
+
+  <!-- 2 Collect facts -->
+  <div class="box io" id="data" style="left:524px;top:150px">
+    <div class="name">Live market data</div>
+    <div class="job">NSE quotes and filings, Yahoo Finance, Google News</div>
+  </div>
+  <div class="box code store" id="evidence" style="left:524px;top:318px">
+    <div class="name">Evidence store</div>
+    <div class="rows">
+      <div>E14 · SBIN at ₹1,140 · NSE</div>
+      <div>E18 · Q2 profit · NSE filing</div>
+      <div>E38 · headline · news</div>
+    </div>
+    <div class="tag">code · every fact keeps its source</div>
+  </div>
+  <div class="box ai" id="scout" style="left:524px;top:520px">
+    <div class="name">Scout</div>
+    <div class="job">Pulls facts out of long documents</div>
+    <div class="tag">AI · Gemini Flash-Lite</div>
+  </div>
+
+  <!-- 3 Debate -->
+  <div class="box ai" id="bull" style="left:770px;top:150px">
+    <div class="name">Bull</div>
+    <div class="job">Argues why it could do better</div>
+    <div class="tag">AI · Groq gpt-oss-120b</div>
+  </div>
+  <div class="box ai" id="bear" style="left:770px;top:450px">
+    <div class="name">Bear</div>
+    <div class="job">Argues why it could do worse</div>
+    <div class="tag">AI · Groq qwen3.8-27b</div>
+  </div>
+  <div class="box ai" id="skeptic" style="left:770px;top:300px">
+    <div class="name">Skeptic</div>
+    <div class="job">Attacks weak or unsourced points</div>
+    <div class="tag">AI · Groq gpt-oss-20b</div>
+  </div>
+  <div class="box code" id="quant" style="left:1016px;top:150px">
+    <div class="name">Quant</div>
+    <div class="job">Starting chance from 2 years of NSE prices</div>
+    <div class="tag">code</div>
+  </div>
+  <div class="box ai" id="judge" style="left:1016px;top:300px">
+    <div class="name">Judge</div>
+    <div class="job">Weighs the debate, moves the chance ±15 at most</div>
+    <div class="tag">AI · Groq gpt-oss-120b</div>
+  </div>
+
+  <!-- 4 Check and decide -->
+  <div class="box code" id="cite" style="left:1262px;top:150px">
+    <div class="name">Citation check</div>
+    <div class="job">Removes claims not found in their source</div>
+    <div class="tag">code</div>
+  </div>
+  <div class="box code" id="forecast" style="left:1262px;top:300px">
+    <div class="name">Forecast</div>
+    <div class="job">"62 in 100 to beat NIFTY 50 in 4 weeks"</div>
+    <div class="tag">code · kept between 20 and 80</div>
+  </div>
+  <div class="box code" id="risk" style="left:1262px;top:450px">
+    <div class="name">Risk Officer</div>
+    <div class="job">Paper portfolio: 15% a stock, 35% a sector, stress tests</div>
+    <div class="tag">code</div>
+  </div>
+
+  <!-- 5 Explain -->
+  <div class="box ai" id="explainer" style="left:1508px;top:150px">
+    <div class="name">Explainer</div>
+    <div class="job">Plain English and Hindi for a first-time investor</div>
+    <div class="tag">AI · Gemini Flash-Lite</div>
+  </div>
+  <div class="box code" id="compliance" style="left:1508px;top:300px">
+    <div class="name">Compliance</div>
+    <div class="job">No advice words, no promised returns</div>
+    <div class="tag">code</div>
+  </div>
+  <div class="box io" id="screen" style="left:1508px;top:450px">
+    <div class="name">You see the result</div>
+    <div class="job">Web app with sources, plus voice Q&amp;A</div>
+    <div class="tag">Bolna voice · EN / हिंदी</div>
+  </div>
+
+  <div class="legend">
+    <span><i style="border:2.5px solid #4A2EA3"></i>AI agent (model shown)</span>
+    <span><i style="border:2px dashed #5C6573"></i>Plain code: cannot be talked into anything</span>
+    <span><i style="border:2px solid #00806A"></i>Input and output</span>
+  </div>
+
+  <svg id="wires"></svg>
+</div>
+
+<script>
+// Draws arrows between boxes from their real positions, so layout edits keep the wires right.
+const svg = document.getElementById("wires");
+const NS = "http://www.w3.org/2000/svg";
+svg.innerHTML = `<defs>
+  <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A2130"/></marker>
+  <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#B4561C"/></marker>
+  <marker id="v" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4A2EA3"/></marker>
+</defs>`;
+const box = (id) => { const e = document.getElementById(id); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };
+const pt = (b, side, t = 0.5) => ({
+  r: { x: b.x + b.w, y: b.y + b.h * t }, l: { x: b.x, y: b.y + b.h * t },
+  t: { x: b.x + b.w * t, y: b.y }, b: { x: b.x + b.w * t, y: b.y + b.h },
+}[side]);
+function wire(from, fs, to, ts, { label, dash, color = "#1A2130", marker = "a", ft = 0.5, tt = 0.5, both, lx = 0, ly = 0 } = {}) {
+  const a = pt(box(from), fs, ft), b = pt(box(to), ts, tt);
+  const k = (s) => ({ r: [1, 0], l: [-1, 0], t: [0, -1], b: [0, 1] }[s]);
+  const d = Math.max(30, Math.min(90, Math.hypot(b.x - a.x, b.y - a.y) / 2.5));
+  const [ax, ay] = k(fs), [bx, by] = k(ts);
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("d", `M${a.x},${a.y} C${a.x + ax * d},${a.y + ay * d} ${b.x + bx * d},${b.y + by * d} ${b.x},${b.y}`);
+  p.setAttribute("fill", "none"); p.setAttribute("stroke", color); p.setAttribute("stroke-width", "2");
+  if (dash) p.setAttribute("stroke-dasharray", "6 5");
+  p.setAttribute("marker-end", `url(#${marker})`);
+  if (both) p.setAttribute("marker-start", `url(#${marker})`);
+  svg.appendChild(p);
+  if (label) {
+    const m = p.getPointAtLength(p.getTotalLength() / 2);
+    const t = document.createElementNS(NS, "text");
+    t.setAttribute("x", m.x + lx); t.setAttribute("y", m.y + ly); t.setAttribute("text-anchor", "middle");
+    t.setAttribute("class", "lbl"); t.textContent = label;
+    const bg = document.createElementNS(NS, "rect");
+    svg.appendChild(bg); svg.appendChild(t);
+    const bb = t.getBBox(); bg.setAttribute("x", bb.x - 4); bg.setAttribute("y", bb.y - 1);
+    bg.setAttribute("width", bb.width + 8); bg.setAttribute("height", bb.height + 2); bg.setAttribute("fill", "#fff");
+  }
+}
+document.fonts.ready.then(() => {
+  wire("tip", "r", "sentinel", "l");
+  wire("tip", "r", "chief", "l");
+  wire("sentinel", "b", "chief", "t", { ft: 0.5, tt: 0.5 });
+  wire("chief", "b", "verifier", "t");
+  wire("verifier", "r", "evidence", "l", { ft: 0.5, tt: 0.85 });
+  wire("held", "r", "screen", "b", { dash: true, color: "#B4561C", marker: "r", tt: 0.5, label: "shown to you with the reason, never used in the forecast", ly: 18 });
+  wire("data", "b", "evidence", "t");
+  wire("scout", "t", "evidence", "b");
+  wire("evidence", "r", "bull", "l", { ft: 0.3 });
+  wire("evidence", "r", "bear", "l", { ft: 0.7 });
+  wire("bull", "b", "skeptic", "t", { both: true, color: "#4A2EA3", marker: "v" });
+  wire("bear", "t", "skeptic", "b", { both: true, color: "#4A2EA3", marker: "v" });
+  wire("skeptic", "r", "judge", "l", { label: "debate", ly: -8 });
+  wire("quant", "b", "judge", "t", { label: "starting chance", lx: 0 });
+  wire("judge", "r", "cite", "l", { ft: 0.3 });
+  wire("cite", "b", "forecast", "t");
+  wire("forecast", "b", "risk", "t");
+  wire("risk", "r", "explainer", "l", { ft: 0.3, tt: 0.6 });
+  wire("explainer", "b", "compliance", "t");
+  wire("compliance", "b", "screen", "t");
+  document.title = "ready";
+});
+</script>
+</body>
+</html>

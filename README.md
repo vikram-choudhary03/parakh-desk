@@ -75,32 +75,12 @@ Every LLM agent falls back to Gemini if Groq is busy. All models run on free tie
 
 ## Architecture
 
-```mermaid
-flowchart TD
-    TIP(["You paste a tip"]):::you
-    A["<b>1 · Check the tip</b><br/>Sentinel: looks for hidden instructions and hype<br/>Chief: works out which stock it is about<br/>Verifier: searches NSE filings and major news"]:::ai
-    D[("Live data<br/>NSE · Yahoo Finance · Google News")]:::data
-    B["<b>2 · Collect facts</b><br/>Scout and code gather facts<br/>Every fact keeps its source and passage"]:::code
-    C["<b>3 · Debate</b><br/>Bull: reasons it could do better<br/>Bear: reasons it could do worse<br/>Skeptic: attacks weak points<br/>Judge: makes the final call"]:::ai
-    E["<b>4 · Check and decide</b><br/>Citation check: removes any claim without a source<br/>Quant: starting chance from past prices<br/>Risk Officer: paper portfolio within safety limits"]:::code
-    F["<b>5 · Explain</b><br/>Explainer: plain English and Hindi<br/>Compliance: no advice, no promised returns<br/>Voice: answers questions by speech"]:::ai
-    OUT(["You see the result"]):::you
+![Parakh architecture: a tip is checked by Sentinel, Chief and Verifier; confirmed facts go to the evidence store; Bull, Bear and Skeptic debate and the Judge decides; code checks citations, sets the forecast and the paper portfolio; the Explainer writes it in English and Hindi for the web app and voice](docs/architecture.png)
 
-    TIP --> A
-    A -- "only confirmed tips" --> B
-    A -. "fake or poisoned tips: set aside" .-> OUT
-    D --> B
-    B --> C --> E --> F --> OUT
-
-    classDef ai fill:#FFFFFF,stroke:#4A2EA3,stroke-width:2px,color:#1A2130,text-align:left
-    classDef code fill:#FFFFFF,stroke:#5C6573,stroke-width:1px,color:#1A2130,text-align:left
-    classDef data fill:#FFFFFF,stroke:#00806A,stroke-width:1px,color:#1A2130
-    classDef you fill:#FFFFFF,stroke:#1A2130,stroke-width:1px,color:#1A2130
-```
-
-Violet borders are stages run by AI agents; grey borders are plain code. The steps that decide what
-counts as evidence, the final chance and the risk limits are code, so a tip cannot talk them into
-anything. The model each agent uses is in the agents table above.
+Violet boxes are AI agents, with the model each one uses. Dashed boxes are plain code: what counts as
+evidence, the final chance and the risk limits are decided by code, so a tip cannot talk them into
+anything. Fake or poisoned tips are shown to you with the reason but never reach the debate.
+Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
 
 ## Run it locally
 
