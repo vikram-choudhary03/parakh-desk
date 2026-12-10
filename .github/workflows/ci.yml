@@ -22,6 +22,8 @@ jobs:
       - name: Compile agent profiles
         run: npx tsx scripts/build-profiles.ts
       - run: npm run lint
+      - name: Generate Next.js route types (LayoutProps, PageProps)
+        run: npx next typegen
       - run: npm run typecheck
       - run: npm test
       - name: Build (no API keys needed; providers are read at run time)
