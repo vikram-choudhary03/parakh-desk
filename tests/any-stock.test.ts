@@ -101,3 +101,17 @@ describe("detectTicker with the full NSE list", () => {
     expect(detectTicker(text, rows)).toBeNull();
   });
 });
+
+describe("verifier search words", () => {
+  it("keeps Hindi words from a Hindi tip and drops filler words", async () => {
+    const { keywords } = await import("@/lib/guard/verify");
+    const kw = keywords("एसबीआई में बड़ा घोटाला, CEO इस्तीफ़ा देंगे");
+    expect(kw).toEqual(expect.arrayContaining(["एसबीआई", "घोटाला", "ceo"]));
+    expect(kw).not.toContain("में");
+  });
+
+  it("still works for English tips", async () => {
+    const { keywords } = await import("@/lib/guard/verify");
+    expect(keywords("HDFC Bank fraud, the CEO to resign")).toEqual(["hdfc", "bank", "fraud", "ceo", "resign"]);
+  });
+});

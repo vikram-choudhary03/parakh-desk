@@ -25,8 +25,17 @@ const STOP = new Set(
   "the a an of to in on for and or is are was were be with by at from as that this it its will has have had not no news report says said".split(" "),
 );
 
-function keywords(text: string): string[] {
-  return [...new Set(text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 2 && !STOP.has(w)))];
+// Common Hindi words that carry no meaning for a search.
+const STOP_HI = new Set("में है हैं की के का को से और यह वह पर एक ने कि था थी थे भी तो जो इस उस लिए अब बहुत".split(" "));
+
+/** Search words from a tip, in English and Hindi (Devanagari, U+0900–U+097F). */
+export function keywords(text: string): string[] {
+  const words = text
+    .toLowerCase()
+    .replace(/[^a-z0-9ऀ-ॿ\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2 && !STOP.has(w) && !STOP_HI.has(w));
+  return [...new Set(words)];
 }
 
 function overlap(a: string, kw: string[]): number {
