@@ -9,6 +9,31 @@ English or Hindi, with a source for every claim.
 
 > Education only, not investment advice. Paper trades only. No returns are promised.
 
+## Vertical
+
+**Finance: a trustworthy AI research assistant for first-time retail investors in India.**
+The persona is someone who has never invested and receives stock tips on WhatsApp, Telegram or
+social media. They need to know whether a tip is true and what it means, in words they understand,
+before they act on it.
+
+## Approach and logic
+
+1. **Start from the user's tip, not a dashboard.** A beginner arrives with one message about one
+   stock, so the first screen is a box to paste it. Parakh detects the stock from the text.
+2. **Treat every tip as untrusted.** Code scans it for hidden instructions and hype, an AI guard
+   double-checks it, and serious claims (fraud, raids, resignations) are only used after NSE filings
+   or a major outlet confirm them. Everything else is shown with the reason it was set aside.
+3. **Let agents argue, but let code decide.** Bull, Bear and Skeptic debate using only cited
+   evidence. The Judge can move the forecast at most 15 points from a base rate computed in code
+   from real prices, and the result stays between 20 and 80 in 100, so no tip can push it to 95.
+4. **No source, no claim.** Every claim must quote a passage from a fetched source; code drops any
+   claim whose quote or numbers are not in that passage.
+5. **Explain for a beginner.** Four questions in order: is the tip true, what the desk thinks (as
+   "x in 100"), why and what could go wrong, what it means for you. Market terms explain themselves
+   on hover or tap, in English or Hindi, and by voice.
+6. **Practise without risk.** A pretend-money portfolio in rupees shows how the desk would split
+   money within safety rules, and what would happen in a market fall or a rate hike.
+
 ## What it does
 
 - **Checks the tip first.** Serious claims (fraud, raids, resignations) are held back until NSE
@@ -81,6 +106,42 @@ Violet boxes are AI agents, with the model each one uses. Dashed boxes are plain
 evidence, the final chance and the risk limits are decided by code, so a tip cannot talk them into
 anything. Fake or poisoned tips are shown to you with the reason but never reach the debate.
 Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
+
+## How it works, step by step
+
+1. You paste a tip (or pick a stock). The browser sends it to `/api/analyze`, which streams progress
+   back so you can watch each stage.
+2. **Check the tip:** code scan, then Sentinel and Chief in parallel, then the Verifier searches NSE
+   announcements and major news. The tip is confirmed, held back or quarantined.
+3. **Collect facts:** live NSE quotes, NSE filings, price statistics, Yahoo fundamentals and news
+   are fetched once and frozen for your session; each fact gets an id (E1, E2 …) and its passage.
+4. **Debate:** Bull and Bear make cited claims, Skeptic challenges them, both sides rebut, and the
+   Judge sets an adjustment and a thesis.
+5. **Check and decide:** the citation check removes unsupported claims; the forecast is base rate
+   plus the Judge's adjustment; the Risk Officer builds the paper portfolio and runs stress tests.
+6. **Explain:** the Explainer writes the beginner view in English and Hindi, Compliance removes
+   advice language, and the result appears on screen. The voice agent can then read it out.
+7. Add another tip and run again: unchanged evidence gives the same forecast, and anything that
+   changed is shown as "before → after" with the reason.
+
+## Assumptions
+
+- **Stocks:** 10 large NIFTY 50 companies (for example SBI, HDFC Bank, TCS, Reliance, ITC). Other
+  stocks are not researched yet.
+- **Forecast:** "does better than NIFTY 50 over the next 4 weeks" (20 trading days). The base rate
+  comes from about 2 years of daily prices and is pulled toward 50 in 100 when history is thin.
+- **Trusted sources:** NSE, BSE, RBI and SEBI are the most trusted; major outlets (Reuters, Mint,
+  The Economic Times and similar) come next. A link only counts if the page really opens.
+  Social media and pasted text are never trusted on their own.
+- **Paper portfolio:** ₹10,00,000 of pretend money by default (the screen can scale it to any
+  amount). No brokerage, taxes or slippage are modelled. Limits: 15% per stock, 35% per sector,
+  at least 10% cash.
+- **Data:** live sources are used when they answer; if one fails, a real saved NSE snapshot is used
+  and labelled as such.
+- **Language:** explanations are written in English and Hindi; quotes from sources stay in the
+  source's language (mostly English).
+- **Models:** free tiers only (Groq and Google Gemini). If the free quota is busy, the app asks you
+  to wait about a minute and retries.
 
 ## Run it locally
 
