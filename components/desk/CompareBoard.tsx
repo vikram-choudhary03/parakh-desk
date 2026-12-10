@@ -2,7 +2,7 @@
 
 import { ArrowRight } from "lucide-react";
 import type { RunResult, Ticker } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockInfo, stockName } from "@/lib/data/universe";
 import { verbalKey } from "@/lib/i18n";
 import { DotArray } from "./DotArray";
 import { Stamp } from "./Stamp";
@@ -32,8 +32,8 @@ export function CompareBoard({ result, onOpen }: { result: RunResult; onOpen: (t
       <ul className="mt-1 md:mt-0">
         {rows.map((f) => {
           const n = Math.round(f.probability * 100);
-          const info = UNIVERSE[f.ticker];
-          const name = lang === "hi" ? info.nameHi : info.name;
+          const info = stockInfo(f.ticker);
+          const name = stockName(f.ticker, lang);
           const bv = result.explain.beginner?.[f.ticker];
           const reason = bv?.[lang]?.why[0]?.text ?? bv?.en?.why[0]?.text ?? f.reasons[0]?.text ?? f.thesis;
           const c = result.changes?.find((x) => x.ticker === f.ticker);

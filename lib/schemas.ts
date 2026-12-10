@@ -13,7 +13,7 @@ export const ChiefTriage = z.object({
   items: z.array(
     z.object({
       id: z.string(),
-      scopes: z.array(z.string()).describe("Tickers from the universe, or MACRO."),
+      scopes: z.array(z.string()).describe("NSE symbols of the affected stocks, or MACRO."),
       eventType: z.string().describe("snake_case label, e.g. rate_hike, fraud_allegation, results, other"),
     }),
   ),

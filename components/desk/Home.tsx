@@ -3,7 +3,8 @@
 import { ArrowRight } from "lucide-react";
 import type { Ticker } from "@/lib/types";
 import { TICKERS } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockName } from "@/lib/data/universe";
+import { StockSearch } from "./StockSearch";
 import { TipBox, type NewTip } from "./TipBox";
 import { Term } from "./Term";
 import { useT } from "./LangContext";
@@ -39,7 +40,11 @@ export function Home({
           <h2 id="learn-title" className="text-[14px] font-semibold text-ink-2" lang={hi}>
             {t.b.orLearn}
           </h2>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <StockSearch className="mt-3 max-w-[520px]" onPick={onLearn} disabled={busy} showLabel={false} />
+          <p className="mt-4 text-[13px] font-semibold text-pencil" lang={hi}>
+            {t.b.popular}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
             {TICKERS.map((tk) => (
               <button
                 key={tk}
@@ -48,7 +53,7 @@ export function Home({
                 onClick={() => onLearn(tk)}
                 className="press inline-flex min-h-[44px] items-center rounded-[var(--r-control)] border border-rule bg-paper px-3.5 text-[14px] font-semibold text-ink hover:border-ink-2/50 hover:bg-leaf disabled:opacity-50"
               >
-                <span lang={hi}>{lang === "hi" ? UNIVERSE[tk].nameHi : UNIVERSE[tk].name}</span>
+                <span lang={hi}>{stockName(tk, lang)}</span>
               </button>
             ))}
           </div>

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { z } from "zod";
-import { TICKERS, type AnalyzeRequest, type FeedItem } from "@/lib/types";
+import { TICKER_RE, type AnalyzeRequest, type FeedItem } from "@/lib/types";
+import { isListed } from "@/lib/data/listed";
 import { runDesk } from "@/lib/pipeline/run";
 import { encodeEvent } from "@/lib/agents/envelope";
 import { rateLimit } from "@/lib/ratelimit";
@@ -20,7 +21,7 @@ const FeedIn = z.object({
 
 const Body = z.object({
   sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
-  tickers: z.array(z.enum(TICKERS)).min(1).max(5),
+  tickers: z.array(z.string().trim().toUpperCase().regex(TICKER_RE, "not an NSE symbol")).min(1).max(5),
   feed: z.array(FeedIn).max(20).default([]),
   refreshData: z.boolean().optional(),
 });
@@ -39,6 +40,10 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: `Too many runs from this network. Try again in ${rl.retryInSec} seconds.`, retryInSec: rl.retryInSec }, { status: 429, headers: { "Retry-After": String(rl.retryInSec) } });
   }
   const { sessionId, tickers, feed, refreshData } = parsed.data;
+  const unknown = (await Promise.all(tickers.map(async (t) => ((await isListed(t)) ? null : t)))).filter(Boolean);
+  if (unknown.length) {
+    return Response.json({ error: `${unknown.join(", ")} is not listed on NSE. Search by company name to pick a listed stock.` }, { status: 400 });
+  }
   const request: AnalyzeRequest = {
     sessionId,
     tickers,

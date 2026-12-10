@@ -15,9 +15,12 @@ export async function* streamAnalyze(
     let retry: number | undefined;
     const ra = res.headers.get("retry-after");
     if (ra && !Number.isNaN(Number(ra))) retry = Number(ra);
+    // Show the server's plain-language reason (e.g. "XYZ is not listed on NSE") when it gives one.
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    const reason = typeof body?.error === "string" && body.error !== "Invalid request" ? body.error.slice(0, 200) : "";
     yield {
       type: "error",
-      message: res.status === 429 ? "busy" : `HTTP ${res.status}`,
+      message: res.status === 429 ? "busy" : reason || `HTTP ${res.status}`,
       retryInSec: res.status === 429 ? (retry ?? 30) : undefined,
     };
     return;

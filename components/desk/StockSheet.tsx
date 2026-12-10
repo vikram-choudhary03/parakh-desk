@@ -3,7 +3,7 @@
 import * as Dialog from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { DeskMemo, FeedItem, RunResult, Ticker } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockName } from "@/lib/data/universe";
 import { StockResult } from "./StockResult";
 import { useT } from "./LangContext";
 
@@ -31,7 +31,7 @@ export function StockSheet({
           className="sheet fixed inset-0 z-50 overflow-y-auto bg-paper px-4 pb-16 pt-5 shadow-[var(--shadow-float)] focus:outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:w-[min(720px,92vw)] sm:px-8"
           aria-describedby={undefined}
         >
-          <Dialog.Title className="sr-only">{f ? (lang === "hi" ? UNIVERSE[f.ticker].nameHi : UNIVERSE[f.ticker].name) : ""}</Dialog.Title>
+          <Dialog.Title className="sr-only">{f ? (stockName(f.ticker, lang)) : ""}</Dialog.Title>
           <Dialog.Close
             className="press absolute right-3 top-3 inline-flex h-11 w-11 items-center justify-center rounded-full text-pencil hover:bg-well hover:text-ink sm:right-5 sm:top-5"
             aria-label={t.b.close}

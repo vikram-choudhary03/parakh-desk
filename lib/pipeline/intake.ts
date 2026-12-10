@@ -3,7 +3,8 @@
 // Client-sent status fields are never trusted: every decision is recomputed (or read from a
 // server-side cache keyed by the item's content).
 import type { DeskMemo, EvidenceItem, FeedItem, Scope, Ticker } from "@/lib/types";
-import { TICKERS } from "@/lib/types";
+import { TICKER_RE } from "@/lib/types";
+import { isListed } from "@/lib/data/listed";
 import { scanText } from "@/lib/guard/injection";
 import { tierFor, isSerious, eventTypeOf, hostOf } from "@/lib/guard/trust";
 import { detectHype } from "@/lib/guard/hype";
@@ -38,7 +39,6 @@ interface Decided {
 }
 
 const short = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const isTicker = (s: string): s is Ticker => (TICKERS as readonly string[]).includes(s);
 
 function sentences(text: string, maxPassages = 4): string[] {
   const parts = text.replace(/\s+/g, " ").split(/(?<=[.!?।])\s+/).filter(Boolean);
@@ -63,7 +63,7 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
   const items = await Promise.all(
     feedIn.map(async (it) => {
       const key = hashOf({ h: it.headline, b: it.body, u: it.url ?? "", c: it.claimedSource });
-      const cached = await cacheGet<Decided>("intake-v4", key);
+      const cached = await cacheGet<Decided>("intake-v5", key);
       const scan = scanText(`${it.headline}\n${it.body}`, it.body);
       return { it, key, cached, scan };
     }),
@@ -76,7 +76,7 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
   if (fresh.length) {
     emit(memo({ runId, from: "sentinel", kind: "request", stage: "guard", text: `Screening ${fresh.length} new tip${fresh.length > 1 ? "s" : ""} for hidden instructions, rumours and hype.` }));
     const docs = fresh.map((x) => untrusted(x.it.id, `${x.it.headline}\n${x.scan.cleanText}`)).join("\n");
-    const universe = ctx.tickers.length ? `Desk universe: ${TICKERS.join(", ")}. Stocks under research now: ${ctx.tickers.join(", ")}.` : "";
+    const universe = `Use NSE symbols (any NSE-listed company). ${ctx.tickers.length ? `Stocks under research now: ${ctx.tickers.join(", ")}.` : ""}`;
     const [s, t] = await Promise.allSettled([
       callAgent({ profile: getProfile("sentinel"), schema: SentinelVerdict, input: `Label each tip by its id.\n${docs}` }),
       callAgent({ profile: getProfile("chief"), schema: ChiefTriage, input: `${universe}\nFor each tip id, list the affected tickers (or MACRO) and the event type.\n${docs}` }),
@@ -98,7 +98,10 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
       const text = `${it.headline}\n${scan.cleanText}`;
       const sv = sentinel.get(it.id);
       const tr = triage.get(it.id);
-      const scopes = [...new Set((tr?.scopes ?? []).map((s) => s.toUpperCase()).filter((s) => s === "MACRO" || isTicker(s)))] as Scope[];
+      // Keep only MACRO and real NSE symbols: the model may invent or misspell one.
+      const named = [...new Set((tr?.scopes ?? []).map((s) => s.trim().toUpperCase()))];
+      const real = await Promise.all(named.map(async (s) => s === "MACRO" || ctx.tickers.includes(s) || (TICKER_RE.test(s) && (await isListed(s)))));
+      const scopes = named.filter((_, i) => real[i]) as Scope[];
       if (!scopes.length) scopes.push("MACRO");
       const base = {
         tier: tierFor(it.url, it.claimedSource),
@@ -167,7 +170,7 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
   // Don't remember a "held back" verdict when a source failed to answer: the next run checks again.
   const incomplete = (x: (typeof fresh)[number]) =>
     x.cached?.status === "unverified" && (x.cached.verification?.checked ?? []).some((c) => /did not respond/i.test(c));
-  await Promise.all(fresh.filter((x) => !incomplete(x)).map((x) => cacheSet("intake-v4", x.key, x.cached)));
+  await Promise.all(fresh.filter((x) => !incomplete(x)).map((x) => cacheSet("intake-v5", x.key, x.cached)));
 
   // 4. Build feed items, hype check across all tips, memos and evidence.
   let feed: FeedItem[] = items.map(({ it, cached }) => {

@@ -45,6 +45,18 @@ export interface Fundamentals {
   marketCap?: number;
 }
 
+/** Company sector and industry from Yahoo's profile, cached for a day. */
+export function getProfile(symbol: string): Promise<{ sector?: string; industry?: string }> {
+  return cached(
+    `yahoo-profile:${symbol}`,
+    async () => {
+      const q = await withTimeout(yf.quoteSummary(symbol, { modules: ["assetProfile"] }), TIMEOUT_MS, `Yahoo profile ${symbol}`);
+      return { sector: q.assetProfile?.sector ?? undefined, industry: q.assetProfile?.industry ?? undefined };
+    },
+    24 * 60 * 60 * 1000,
+  );
+}
+
 export function getFundamentals(symbol: string): Promise<Fundamentals> {
   return cached(`yahoo-qs:${symbol}`, async () => {
     const q = await withTimeout(

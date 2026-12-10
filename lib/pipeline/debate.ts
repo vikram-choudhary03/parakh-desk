@@ -9,7 +9,7 @@ import { getProfile, PROFILE_VERSIONS } from "@/lib/agents/profiles.generated";
 import { DebateClaims, JudgeOutput, type ClaimOut } from "@/lib/schemas";
 import { untrusted } from "@/lib/agents/prompt";
 import { memo } from "@/lib/agents/envelope";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockInfo } from "@/lib/data/universe";
 import { cacheGet, cacheSet, hashOf } from "./cache";
 
 export interface JudgeEntry {
@@ -51,7 +51,7 @@ function renderEvidence(items: EvidenceItem[]): string {
 }
 
 function quantLine(q: QuantStats): string {
-  return `${q.ticker} (${UNIVERSE[q.ticker].name}, ${UNIVERSE[q.ticker].sector}): base rate ${pct(q.baseRate)} (share of 20-trading-day windows in two years in which it beat NIFTY 50); last 20 days vs index ${sign(q.momentum20d)}; annual volatility ${pct(q.vol)}; beta ${q.beta.toFixed(2)}.`;
+  return `${q.ticker} (${stockInfo(q.ticker).name}, ${stockInfo(q.ticker).sector}): base rate ${pct(q.baseRate)} (share of 20-trading-day windows in two years in which it beat NIFTY 50); last 20 days vs index ${sign(q.momentum20d)}; annual volatility ${pct(q.vol)}; beta ${q.beta.toFixed(2)}.`;
 }
 
 function bundle(tickers: Ticker[], evidence: EvidenceItem[], quant: QuantStats[]): string {

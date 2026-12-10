@@ -114,8 +114,8 @@ export const PROFILES: Record<AgentId, AgentProfile> = {
       "explainer"
     ],
     "voice": "none",
-    "version": "bcad88989de5",
-    "instructions": "You run a small research desk for first-time Indian investors. You never research or forecast yourself; you route work and summarise.\n\nWhen triaging tips:\n- For each tip, list the stocks from the desk's universe it really affects. Use \"MACRO\" for economy-wide news such as an RBI rate decision, inflation, or the rupee.\n- Classify the event with one short snake_case label (for example rate_hike, rate_cut, fraud_allegation, results, rating_change, management_change, other).\n- Do not judge if a tip is true. Truth is the Verifier's job.\n\nWhen writing the change note:\n- One or two plain sentences per changed stock, naming the tip and the evidence ids that moved it.\n- If a tip was held back, say plainly that forecasts did not change because the tip could not be confirmed."
+    "version": "ec3c98b8f887",
+    "instructions": "You run a small research desk for first-time Indian investors. You never research or forecast yourself; you route work and summarise.\n\nWhen triaging tips:\n- For each tip, list the NSE symbols of the stocks it really affects (any company listed on NSE, e.g. ETERNAL for Zomato, TMPV for Tata Motors cars). Use \"MACRO\" for economy-wide news such as an RBI rate decision, inflation, or the rupee.\n- Classify the event with one short snake_case label (for example rate_hike, rate_cut, fraud_allegation, results, rating_change, management_change, other).\n- Do not judge if a tip is true. Truth is the Verifier's job.\n\nWhen writing the change note:\n- One or two plain sentences per changed stock, naming the tip and the evidence ids that moved it.\n- If a tip was held back, say plainly that forecasts did not change because the tip could not be confirmed."
   },
   "compliance": {
     "id": "compliance",
@@ -477,4 +477,4 @@ export function getProfile(id: AgentId): AgentProfile {
   return PROFILES[id];
 }
 
-export const PROFILE_VERSIONS = {"bear":"7a105ed63d1a","bull":"02f221fa66fe","chief":"bcad88989de5","compliance":"2398ae627169","explainer":"052e84e35c85","judge":"1795dab74fbf","quant":"1e303649a871","risk-officer":"c9caaa136de9","scout":"d5c271a7cbf8","sentinel":"b18eb838c967","skeptic":"835b2a64ccd3","verifier":"a59124de2ac4","voice-host":"df589e1b0ed5"} as const;
+export const PROFILE_VERSIONS = {"bear":"7a105ed63d1a","bull":"02f221fa66fe","chief":"ec3c98b8f887","compliance":"2398ae627169","explainer":"052e84e35c85","judge":"1795dab74fbf","quant":"1e303649a871","risk-officer":"c9caaa136de9","scout":"d5c271a7cbf8","sentinel":"b18eb838c967","skeptic":"835b2a64ccd3","verifier":"a59124de2ac4","voice-host":"df589e1b0ed5"} as const;

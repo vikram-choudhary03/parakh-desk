@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
 import type { FeedItem, Ticker } from "@/lib/types";
 import type { Lang } from "@/lib/i18n";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockName } from "@/lib/data/universe";
 import { useDesk, type DemoState } from "@/lib/client/useDesk";
 import { LangProvider, useT } from "./LangContext";
 import { Header } from "./Header";
@@ -91,7 +91,7 @@ function DeskBody({ desk, initialOpen }: { desk: ReturnType<typeof useDesk>; ini
     : undefined;
   const focusF = r && state.focus ? r.forecasts.find((f) => f.ticker === state.focus) ?? null : null;
   const memos = r?.memos.length ? r.memos : state.memos;
-  const nameOf = (tk: Ticker) => (lang === "hi" ? UNIVERSE[tk].nameHi : UNIVERSE[tk].name);
+  const nameOf = (tk: Ticker) => (stockName(tk, lang));
 
   const readAloud = focusF
     ? `${t.b.verdictLine(Math.round(focusF.probability * 100), nameOf(focusF.ticker))} ${r?.explain.beginner?.[focusF.ticker]?.[lang]?.meansForYou ?? ""}`
@@ -105,6 +105,9 @@ function DeskBody({ desk, initialOpen }: { desk: ReturnType<typeof useDesk>; ini
       <AlertCircle size={18} className="mt-0.5 shrink-0 text-margin" aria-hidden />
       <div className="text-[14px] leading-[21px] text-ink">
         {retryIn !== null ? t.busy(retryIn) : t.errorRun}
+        {retryIn === null && state.error?.message && !/^HTTP \d+$/.test(state.error.message) && (
+          <span className="mt-1 block text-pencil">{state.error.message.replace(/^The desk could not finish this run: /, "")}</span>
+        )}
         {retryIn === null && (
           <button type="button" onClick={() => void run()} className="ml-2 font-semibold text-stamp underline-offset-2 hover:underline">
             {t.tryAgain}

@@ -1,10 +1,10 @@
 // Bolna tool endpoint (get_desk_briefing) and the source of the briefing sent at call start.
 import type { NextRequest } from "next/server";
 import type { RunResult, Ticker } from "@/lib/types";
-import { TICKERS } from "@/lib/types";
+import { TICKER_RE } from "@/lib/types";
 import { kvGet } from "@/lib/store/redis";
 import { checkCompliance, DISCLAIMER_EN, DISCLAIMER_HI } from "@/lib/compliance";
-import { UNIVERSE } from "@/lib/data/universe";
+import { registerStocks, stockInfo, stockName } from "@/lib/data/universe";
 import { clientIp, rateLimit } from "@/lib/ratelimit";
 
 
@@ -13,6 +13,7 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 /** A compliance-checked briefing under 2 KB, built only from the latest run. */
 export function buildBriefing(run: RunResult | null, lang: "en" | "hi", ticker?: Ticker): string {
   if (!run) return lang === "hi" ? "डेस्क ने अभी कोई रिसर्च नहीं की है।" : "The desk has not run any research yet.";
+  registerStocks(run.stocks);
   const fs = ticker ? run.forecasts.filter((f) => f.ticker === ticker) : run.forecasts;
   const lines = fs.map((f) => {
     const ex = run.explain.perTicker[f.ticker]?.[lang];
@@ -21,8 +22,8 @@ export function buildBriefing(run: RunResult | null, lang: "en" | "hi", ticker?:
     const n = Math.round(f.probability * 100);
     const head =
       lang === "hi"
-        ? `${UNIVERSE[f.ticker].nameHi}: अगले 4 हफ्तों में NIFTY 50 से बेहतर करने की संभावना 100 में से लगभग ${n} है।`
-        : `${UNIVERSE[f.ticker].name} (${f.ticker}): about ${n} in 100 chance to beat NIFTY 50 in 4 weeks (${pct(f.probability)}).`;
+        ? `${stockName(f.ticker, "hi")}: अगले 4 हफ्तों में NIFTY 50 से बेहतर करने की संभावना 100 में से लगभग ${n} है।`
+        : `${stockInfo(f.ticker).name} (${f.ticker}): about ${n} in 100 chance to beat NIFTY 50 in 4 weeks (${pct(f.probability)}).`;
     return `${head} ${ex || `${f.thesis} Reason: ${reason} Risk: ${risk}`}`;
   });
   const held = run.feed
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
   const sessionId = sp.get("session_id") ?? sp.get("sessionId") ?? "";
   const lang = sp.get("lang") === "hi" ? "hi" : "en";
   const t = (sp.get("ticker") ?? "").toUpperCase();
-  const ticker = (TICKERS as readonly string[]).includes(t) ? (t as Ticker) : undefined;
+  const ticker = TICKER_RE.test(t) ? (t as Ticker) : undefined;
   if (!/^[A-Za-z0-9_-]{8,64}$/.test(sessionId)) return Response.json({ briefing: buildBriefing(null, lang) });
   const run = await kvGet<RunResult>(`run:${sessionId}`);
   return Response.json({ briefing: buildBriefing(run, lang, ticker) }, { headers: { "Cache-Control": "no-store" } });

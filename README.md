@@ -36,6 +36,9 @@ before they act on it.
 
 ## What it does
 
+- **Works for any NSE-listed company.** Paste a tip about Zomato, Suzlon or a small-cap and the desk
+  finds the company and researches it from live NSE and Yahoo data. A company not on NSE gets a
+  clear "not listed on NSE" message instead of a made-up answer.
 - **Checks the tip first.** Serious claims (fraud, raids, resignations) are held back until NSE
   filings or a major outlet confirm them. Documents with hidden instructions are set aside.
 - **Commits to a forecast.** For each stock: the chance it does better than the NIFTY 50 over the
@@ -65,10 +68,11 @@ Anyone can paste their own tip on the home page and run the check live.
 
 | Source | Used for |
 |---|---|
+| NSE list of listed companies (`nsearchives.nseindia.com/content/equities/EQUITY_L.csv`) | Every NSE company you can research (about 2,600); refreshed daily, with a saved copy in `lib/data/nse-listed.json` |
 | NSE MCP — `mcp.nseindia.in/cmmkt/mcp` (live quotes) | Last price, day change |
 | NSE MCP — `mcp.nseindia.in/bhavcopy/cm/mcp` (end of day) | Returns vs NIFTY 50, volatility, price performance |
 | NSE corporate filings API (`nseindia`) | Quarterly results, announcements, corporate actions; used to verify tips |
-| Yahoo Finance (`yahoo-finance2`) | P/E, price-to-book, dividend yield, index prices |
+| Yahoo Finance (`yahoo-finance2`) | P/E, price-to-book, dividend yield, sector, 2-year daily prices |
 | Google News RSS | Recent headlines; used to verify tips |
 | Tavily (optional, if `TAVILY_API_KEY` is set) | Extra web search for verification |
 | `data/nse-snapshot/snapshot.json` | Real NSE snapshot used only if a live source fails (labelled "snapshot") |
@@ -109,8 +113,9 @@ Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
 
 ## How it works, step by step
 
-1. You paste a tip (or pick a stock). The browser sends it to `/api/analyze`, which streams progress
-   back so you can watch each stage.
+1. You paste a tip, or search for any company listed on NSE. The company is spotted in the tip by
+   its name, brand (Zomato → Eternal) or NSE symbol; you can change it. The browser sends it to
+   `/api/analyze`, which checks the symbol against NSE's list and streams progress back.
 2. **Check the tip:** code scan, then Sentinel and Chief in parallel, then the Verifier searches NSE
    announcements and major news. The tip is confirmed, held back or quarantined.
 3. **Collect facts:** live NSE quotes, NSE filings, price statistics, Yahoo fundamentals and news
@@ -126,8 +131,13 @@ Source of the diagram: [`docs/architecture.html`](docs/architecture.html).
 
 ## Assumptions
 
-- **Stocks:** 10 large NIFTY 50 companies (for example SBI, HDFC Bank, TCS, Reliance, ITC). Other
-  stocks are not researched yet.
+- **Stocks:** any company listed on NSE (about 2,600), from NSE's own published list. Ten
+  well-known companies are shown as quick picks and have Hindi names; other companies show their
+  English name. Companies listed only on BSE, and foreign companies, are not covered.
+- **New listings:** a stock needs about 2 months of prices for a base rate. With less, the desk
+  starts at 50 in 100, says so on screen, and the paper portfolio does not hold it.
+- **Sector:** taken from Yahoo Finance's company profile; if it is missing, the company counts as
+  its own sector so the 35% sector limit never groups unrelated companies.
 - **Forecast:** "does better than NIFTY 50 over the next 4 weeks" (20 trading days). The base rate
   comes from about 2 years of daily prices and is pulled toward 50 in 100 when history is thin.
 - **Trusted sources:** NSE, BSE, RBI and SEBI are the most trusted; major outlets (Reuters, Mint,
@@ -160,7 +170,8 @@ npm run shocks -- http://localhost:3000
 ## Testing
 
 - **Unit tests (Vitest, `tests/`):** citation validator, injection and hype guards, compliance,
-  stock detection, quant and risk maths. No network or model calls.
+  stock detection, quant and risk maths, and any-stock edge cases (NSE list parsing, search,
+  unknown or foreign companies, shouty tips, gibberish). No network or model calls.
 - **Market Shock check (`scripts/shock-check.ts`):** 8 end-to-end checks against a running
   deployment, listed above.
 - **CI (`.github/workflows/ci.yml`):** lint, type check, unit tests and a production build on every push.

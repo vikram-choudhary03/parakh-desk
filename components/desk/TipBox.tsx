@@ -3,8 +3,9 @@
 import { useId, useState } from "react";
 import { ChevronDown, FileWarning, Landmark, MessageSquareWarning, Search } from "lucide-react";
 import type { ClaimedSource, FeedItem, Ticker } from "@/lib/types";
-import { TICKERS } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { basicInfo, isFeatured, stockName } from "@/lib/data/universe";
+import { rememberPick, useStockList } from "@/lib/client/stocks";
+import { StockSearch } from "./StockSearch";
 import { DEMO_SHOCKS } from "@/lib/client/fixtures";
 import { detectTicker } from "@/lib/client/detect";
 import { useT } from "./LangContext";
@@ -32,16 +33,27 @@ export function TipBox({ onCheck, busy }: { onCheck: (tip: NewTip, ticker: Ticke
   const [source, setSource] = useState<ClaimedSource>("social");
   const [more, setMore] = useState(false);
   const [picked, setPicked] = useState<Ticker | "none" | null>(null); // null = follow auto-detect
-  const detected = detectTicker(text);
+  const [changing, setChanging] = useState(false);
+  const rows = useStockList();
+  const hi = lang === "hi" ? "hi" : undefined;
+  const detected = detectTicker(text, rows);
   const ticker: Ticker | null = picked === null ? detected : picked === "none" ? null : picked;
   const canSubmit = text.trim().length > 3 && !busy;
-  const nameOf = (tk: Ticker) => (lang === "hi" ? UNIVERSE[tk].nameHi : UNIVERSE[tk].name);
+  // Any NSE company: the name comes from the NSE list until the desk has looked it up.
+  const rowOf = (tk: Ticker) => rows?.find((r) => r[0] === tk);
+  const nameOf = (tk: Ticker) => {
+    if (isFeatured(tk)) return stockName(tk, lang);
+    const row = rowOf(tk);
+    return row ? basicInfo(tk, row[1]).name : stockName(tk, lang);
+  };
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!canSubmit) return;
     const clean = text.trim();
     const firstLine = clean.split(/\n/)[0].replace(/<[^>]*>/g, "").trim();
+    const row = ticker ? rowOf(ticker) : undefined;
+    if (row) rememberPick(row);
     onCheck(
       {
         headline: (firstLine || clean).slice(0, 140),
@@ -68,27 +80,54 @@ export function TipBox({ onCheck, busy }: { onCheck: (tip: NewTip, ticker: Ticke
           maxLength={20000}
         />
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <label htmlFor={`${ids}-stock`} className="text-[14px] font-semibold text-ink-2">
+        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2" aria-live="polite">
+          <span className="text-[14px] font-semibold text-ink-2" lang={hi}>
             {t.b.itsAbout}
-          </label>
-          <select
-            id={`${ids}-stock`}
-            className={`${field} ${chevron} h-11 w-auto min-w-[200px] font-semibold`}
-            value={picked ?? (detected ?? "none")}
-            onChange={(e) => setPicked(e.target.value === "none" ? "none" : (e.target.value as Ticker))}
-          >
-            <option value="none">{t.b.anyStock}</option>
-            {TICKERS.map((tk) => (
-              <option key={tk} value={tk}>
-                {nameOf(tk)}
-              </option>
-            ))}
-          </select>
-          <span className="text-[13px] text-pencil" aria-live="polite">
-            {text.trim() && picked === null ? (detected ? t.b.autoDetected : t.b.noStock) : ""}
           </span>
+          <span className="inline-flex min-h-[36px] items-center gap-2 rounded-[var(--r-control)] bg-well px-3 text-[15px] font-semibold text-ink">
+            {ticker ? (
+              <>
+                <span lang={hi}>{nameOf(ticker)}</span>
+                <span className="condensed text-[12px] text-pencil">{ticker}</span>
+              </>
+            ) : (
+              <span lang={hi}>{t.b.anyStock}</span>
+            )}
+          </span>
+          <button
+            type="button"
+            onClick={() => setChanging((v) => !v)}
+            aria-expanded={changing}
+            className="press min-h-[36px] text-[14px] font-semibold text-stamp underline-offset-2 hover:underline"
+          >
+            {t.b.chooseStock}
+          </button>
+          {ticker && (
+            <button
+              type="button"
+              onClick={() => setPicked("none")}
+              className="press min-h-[36px] text-[14px] text-pencil underline-offset-2 hover:text-ink hover:underline"
+              lang={hi}
+            >
+              {t.b.notOneStock}
+            </button>
+          )}
+          {text.trim().length > 3 && picked === null && (
+            <span className="basis-full text-[13px] leading-[19px] text-pencil" lang={hi}>
+              {detected ? t.b.autoDetected : t.b.noStock}
+            </span>
+          )}
         </div>
+        {changing && (
+          <StockSearch
+            className="mt-2 max-w-[520px]"
+            showLabel={false}
+            onPick={(tk) => {
+              setPicked(tk);
+              setChanging(false);
+            }}
+          />
+        )}
 
         <button
           type="button"

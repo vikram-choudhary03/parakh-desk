@@ -1,12 +1,12 @@
 // Verifier: checks a claim against real, free sources (NSE announcements, Google News RSS,
 // the link given, and Tavily when a key is set). The LLM reads only those results.
 import type { FeedItem, Ticker, Tier, VerifierVerdict } from "@/lib/types";
-import { TICKERS } from "@/lib/types";
 import { getAnnouncements } from "@/lib/data/nseFilings";
 import { searchNews } from "@/lib/data/news";
 import { safeFetchText } from "@/lib/guard/fetchUrl";
 import { hostOf, tierFor, tierForOutlet } from "@/lib/guard/trust";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockInfo } from "@/lib/data/universe";
+import { resolveStocks } from "@/lib/data/listed";
 import { callAgent, type CallUsage } from "@/lib/llm";
 import { getProfile } from "@/lib/agents/profiles.generated";
 import { VerifierOutput } from "@/lib/schemas";
@@ -59,7 +59,9 @@ export async function verifyClaim(
   item: FeedItem,
   cleanText: string,
 ): Promise<{ verdict: VerifierVerdict; usage?: CallUsage }> {
-  const scopes = (item.scopes ?? []).filter((s): s is Ticker => (TICKERS as readonly string[]).includes(s));
+  const scopes = (item.scopes ?? []).filter((s): s is Ticker => s !== "MACRO");
+  // Company names for news search, for any NSE stock the tip names.
+  if (scopes.length === 1) await resolveStocks(scopes).catch(() => []);
   const kw = keywords(`${item.headline} ${cleanText}`).slice(0, 12);
   const checked: string[] = [];
   const found: Found[] = [];
@@ -83,7 +85,7 @@ export async function verifyClaim(
 
   // Name the company only when the tip is about one stock; for wider news (RBI, budget),
   // several company names would pull in unrelated stories about those companies.
-  const subject = scopes.length === 1 ? UNIVERSE[scopes[0]].newsQuery : "";
+  const subject = scopes.length === 1 ? stockInfo(scopes[0]).newsQuery : "";
   const query = `${subject} ${kw.slice(0, 6).join(" ")}`.trim();
   const newsTask = (async () => {
     try {

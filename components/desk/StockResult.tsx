@@ -3,7 +3,8 @@
 import * as Collapsible from "@radix-ui/react-collapsible";
 import { ChevronRight } from "lucide-react";
 import type { BeginnerBullet, DeskMemo, FeedItem, Forecast, RunResult } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockInfo, stockName } from "@/lib/data/universe";
+import { MIN_WINDOWS } from "@/lib/risk/portfolio";
 import { verbalKey } from "@/lib/i18n";
 import type { TermId } from "@/lib/glossary";
 import { DotArray } from "./DotArray";
@@ -17,7 +18,7 @@ import { useT } from "./LangContext";
 /** "For this stock" lines in term popovers, from this run's real numbers. */
 function extrasFor(f: Forecast, r: RunResult, lang: "en" | "hi"): Partial<Record<TermId, string>> {
   const q = r.quant.find((x) => x.ticker === f.ticker);
-  const name = lang === "hi" ? UNIVERSE[f.ticker].nameHi : UNIVERSE[f.ticker].name;
+  const name = stockName(f.ticker, lang);
   const out: Partial<Record<TermId, string>> = {};
   if (q?.beta) {
     const b = q.beta.toFixed(2);
@@ -104,9 +105,10 @@ export function StockResult({
 }) {
   const { t, lang } = useT();
   const hi = lang === "hi" ? "hi" : undefined;
-  const info = UNIVERSE[f.ticker];
-  const name = lang === "hi" ? info.nameHi : info.name;
+  const info = stockInfo(f.ticker);
+  const name = stockName(f.ticker, lang);
   const n = Math.round(f.probability * 100);
+  const young = (result.quant.find((x) => x.ticker === f.ticker)?.windows ?? MIN_WINDOWS) < MIN_WINDOWS;
   const change = result.changes?.find((c) => c.ticker === f.ticker);
   const moved = change?.kind === "changed" && Math.round(change.from * 100) !== n ? Math.round(change.from * 100) : undefined;
   const whatIf = result.whatIf?.find((w) => w.ticker === f.ticker);
@@ -204,6 +206,11 @@ export function StockResult({
           <p className="mt-3 max-w-[66ch] text-[15px] leading-[23px] text-ink-2" lang={hi}>
             <Explained text={t.b.verdictLine(n, name)} only={["nifty"]} />
           </p>
+          {young && (
+            <p className="mt-3 max-w-[66ch] rounded-[var(--r-control)] bg-margin-wash px-3 py-2 text-[14px] leading-[21px] text-ink" lang={hi}>
+              {t.b.newListing(name)}
+            </p>
+          )}
         </Q>
 
         <Q n={++q} id={`q3-${f.ticker}`} title={<span lang={hi}>{t.b.whyTitle} · {t.b.risksTitle}</span>}>

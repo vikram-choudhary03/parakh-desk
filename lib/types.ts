@@ -1,10 +1,25 @@
 // Shared contracts for Parakh. Every module builds against these types.
 
+/** Quick picks shown on the home page. Any NSE-listed symbol can be researched. */
 export const TICKERS = [
   "RELIANCE", "TCS", "INFY", "HDFCBANK", "ICICIBANK",
   "SBIN", "ITC", "BHARTIARTL", "SUNPHARMA", "MARUTI",
 ] as const;
-export type Ticker = (typeof TICKERS)[number];
+/** An NSE symbol, upper case (e.g. "SBIN", "M&M", "BAJAJ-AUTO"). */
+export type Ticker = string;
+/** Shape of an NSE symbol: letters, digits, & and -, up to 20 characters. */
+export const TICKER_RE = /^[A-Z0-9][A-Z0-9&-]{0,19}$/;
+
+/** What the desk knows about a company before research: names, sector and lookup keys. */
+export interface StockInfo {
+  ticker: Ticker;
+  name: string;
+  /** Hindi name when the desk has one; otherwise the English name is shown. */
+  nameHi?: string;
+  sector: string;
+  yahoo: string;
+  newsQuery: string;
+}
 export type Scope = Ticker | "MACRO";
 
 /** T1 exchange filing or regulator, T2 major news outlet, T3 social, anonymous or pasted. */
@@ -275,6 +290,8 @@ export interface RunResult {
   stats: RunStats;
   sourcesHealth: Record<string, SourceHealth>;
   memos: DeskMemo[];
+  /** Names and sectors of the stocks in this run (optional: older results may not have it). */
+  stocks?: StockInfo[];
 }
 
 /** NDJSON lines streamed by POST /api/analyze */

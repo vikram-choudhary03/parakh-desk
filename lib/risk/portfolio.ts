@@ -3,13 +3,15 @@
 // 15% per stock, 35% per sector, at least 10% cash, and a 15% historical drawdown cap.
 
 import type { Forecast, LimitCheck, Portfolio, Position, QuantStats, Ticker } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockInfo } from "@/lib/data/universe";
 import { maxDrawdown } from "@/lib/quant/stats";
 import { portfolioReturns, valuePath } from "./var";
 
 export const CAPITAL = 1_000_000;
 export const LIMITS = { stock: 0.15, sector: 0.35, minCash: 0.1, maxDrawdown: 0.15 } as const;
 const SIZE_SCALE = 0.5; // half of edge/vol, a cautious sizing rule
+/** Fewer 4-week windows than this (about 2 months of trading) is too little history to size a position. */
+export const MIN_WINDOWS = 20;
 
 type Series = Record<string, { date: string; close: number }[]>;
 
@@ -19,15 +21,17 @@ export function buildPortfolio(forecasts: Forecast[], quant: QuantStats[], serie
   const q = new Map(quant.map((x) => [x.ticker, x]));
   let positions: Position[] = forecasts.map((f) => {
     const st = q.get(f.ticker);
-    const vol = Math.max(st?.vol ?? 0.25, 0.05);
+    const vol = Math.max(Number.isFinite(st?.vol) ? st!.vol : 0.25, 0.05);
     const edge = f.probability - 0.5;
+    const young = (st?.windows ?? 0) < MIN_WINDOWS;
     return {
       ticker: f.ticker,
-      sector: UNIVERSE[f.ticker].sector,
-      weight: Math.max(edge, 0) / vol * SIZE_SCALE,
+      sector: stockInfo(f.ticker).sector,
+      weight: young ? 0 : (Math.max(edge, 0) / vol) * SIZE_SCALE,
       rupees: 0,
       edge,
       vol,
+      ...(young && edge > 0 ? { capped: "Not held: newly listed, too little price history to size safely" } : {}),
     };
   });
 

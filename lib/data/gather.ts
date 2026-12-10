@@ -3,7 +3,7 @@
 // snapshot only when a live call fails.
 
 import type { EvidenceItem, QuantStats, SourceHealth, Ticker } from "@/lib/types";
-import { INDEX_YAHOO, UNIVERSE } from "./universe";
+import { INDEX_YAHOO, stockInfo } from "./universe";
 import { nse, type NseIndexQuote } from "./nseMcp";
 import { getAnnouncements, getCorpInfo } from "./nseFilings";
 import { getDailySeries, getFundamentals, type DailyClose } from "./yahoo";
@@ -88,7 +88,7 @@ export async function gatherEvidence(
   })();
 
   const perTicker = tickers.map(async (t) => {
-    const info = UNIVERSE[t];
+    const info = stockInfo(t);
     const ts = tickerSnapshot(t);
     const [quote, vsIdx, vol, perf, ca, corp, anns, fund, ser, news] = await Promise.all([
       liveOrSnapshot(() => nse.quote(t), ts?.quote),
@@ -149,13 +149,18 @@ export async function gatherEvidence(
     const br = baseRate(s, indexSeries);
     const al = align(s, indexSeries);
     const computed = betaCorr(al.a, al.b);
+    // Newly listed stocks: NSE may send empty or non-numeric stats. Fall back to computed
+    // values, then to neutral defaults, so a number is never NaN downstream.
+    const finite = (x: unknown): number | undefined => (typeof x === "number" && Number.isFinite(x) ? x : undefined);
+    const nseVol = finite(r.vol?.annualized_volatility_pct);
+    const ownVol = annualVol(al.a);
     quant.push({
       ticker: r.t,
       baseRate: br.baseRate,
-      momentum20d: br.momentum20d,
-      vol: r.vol ? r.vol.annualized_volatility_pct / 100 : annualVol(al.a) || 0.25,
-      beta: r.vsIdx?.beta ?? computed.beta,
-      correlation: r.vsIdx?.correlation ?? computed.correlation,
+      momentum20d: finite(br.momentum20d) ?? 0,
+      vol: nseVol && nseVol > 0 ? nseVol / 100 : Number.isFinite(ownVol) && ownVol > 0 ? ownVol : 0.25,
+      beta: finite(r.vsIdx?.beta) ?? finite(computed.beta) ?? 1,
+      correlation: finite(r.vsIdx?.correlation) ?? finite(computed.correlation) ?? 0,
       lastClose: r.quote?.stock.lastTradedPrice ?? al.a.at(-1) ?? 0,
       indexLastClose: indexQuote?.index.last ?? al.b.at(-1) ?? 0,
       windows: br.windows,

@@ -11,12 +11,13 @@ import { callAgent, DeskBusyError, type CallUsage } from "@/lib/llm";
 import { ExplainerOutput, WhatIfOutput, type ClaimOut } from "@/lib/schemas";
 import { untrusted } from "@/lib/agents/prompt";
 import { numbersSupported, validateClaims } from "@/lib/cite/validator";
-import { buildPortfolio } from "@/lib/risk/portfolio";
+import { buildPortfolio, MIN_WINDOWS } from "@/lib/risk/portfolio";
 import { runStress } from "@/lib/risk/stress";
 import { checkCompliance } from "@/lib/compliance";
 import { kvGet, kvSet } from "@/lib/store/redis";
 import { appendLedger } from "@/lib/ledger";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockInfo } from "@/lib/data/universe";
+import { resolveStocks } from "@/lib/data/listed";
 import { frozenGather } from "./snapshot";
 import { runIntake } from "./intake";
 import { runDebate, type TickerDebate } from "./debate";
@@ -46,7 +47,7 @@ type BeginnerOut = ExplainerResult["stocks"][number]["beginner"]["en"];
 /** Plain verdict written by code, used when the model's sentence is missing or adds numbers. */
 function fallbackVerdict(f: Forecast, lang: "en" | "hi"): string {
   const n = Math.round(f.probability * 100);
-  const name = UNIVERSE[f.ticker].name;
+  const name = stockInfo(f.ticker).name;
   if (lang === "hi") return `डेस्क के हिसाब से अगले 4 हफ़्तों में ${name} के NIFTY 50 से बेहतर करने की संभावना लगभग 100 में ${n} है।`;
   return `The desk puts the chance that ${name} does better than the NIFTY 50 over the next 4 weeks at about ${n} in 100.`;
 }
@@ -171,6 +172,8 @@ export async function* runDesk(req: AnalyzeRequest): AsyncGenerator<StreamEvent>
 
     // 1. GATHER
     yield* ch.during(stage("gather"));
+    // Names and sectors for any NSE company (live NSE list + Yahoo profile); never throws.
+    const stocks = yield* ch.during(resolveStocks(tickers));
     emit(memo({ runId, from: "chief", kind: "plan", stage: "gather", text: `New run for ${tickers.join(", ")}${req.feed.length ? ` with ${req.feed.length} tip${req.feed.length > 1 ? "s" : ""} to check` : ""}.` }));
     emit(memo({ runId, from: "scout", kind: "request", stage: "gather", text: "Collecting live data from NSE, Yahoo Finance and news…" }));
     const g = yield* ch.during(frozenGather(sessionId, tickers, Boolean(req.refreshData)));
@@ -185,7 +188,11 @@ export async function* runDesk(req: AnalyzeRequest): AsyncGenerator<StreamEvent>
     }));
     const quant: QuantStats[] = market.quant.filter((q) => tickers.includes(q.ticker));
     for (const q of quant) {
-      emit(memo({ runId, from: "quant", kind: "result", stage: "gather", ticker: q.ticker, text: `${q.ticker} beat NIFTY 50 in ${pct(q.baseRate)} of 4-week windows over two years. That is the starting point.`, payload: q }));
+      const text =
+        q.windows < MIN_WINDOWS
+          ? `${q.ticker} is newly listed: only ${q.windows} four-week periods of prices so far, too few to learn from. The desk starts at 50 in 100 (a coin toss) and the paper portfolio will not hold it.`
+          : `${q.ticker} beat NIFTY 50 in ${pct(q.baseRate)} of 4-week windows over two years. That is the starting point.`;
+      emit(memo({ runId, from: "quant", kind: "result", stage: "gather", ticker: q.ticker, text, payload: q }));
     }
 
     // 2. GUARD
@@ -197,6 +204,12 @@ export async function* runDesk(req: AnalyzeRequest): AsyncGenerator<StreamEvent>
     // 3. DEBATE
     yield* ch.during(stage("debate"));
     const usable = tickers.filter((t) => quant.some((q) => q.ticker === t));
+    for (const t of tickers.filter((x) => !usable.includes(x))) {
+      emit(memo({ runId, from: "quant", kind: "result", stage: "debate", ticker: t, text: `${t}: no price history came back from NSE or Yahoo Finance, so the desk left it out of this run.` }));
+    }
+    if (!usable.length) {
+      throw new Error(`no price history came back for ${tickers.join(", ")}. The stock may be newly listed or suspended, or the data sources are down. Try again in a minute or pick another stock.`);
+    }
     const debates = yield* ch.during(runDebate(usable, evidence, quant, { runId, emit, usage, cachedCalls: (n) => (stats.cachedCalls += n) }));
 
     // Citation check (code)
@@ -252,7 +265,7 @@ export async function* runDesk(req: AnalyzeRequest): AsyncGenerator<StreamEvent>
         try {
           const r = yield* ch.during(callAgent({
             profile: getProfile("judge"), schema: WhatIfOutput,
-            input: `This tip is NOT confirmed. Imagine it were confirmed by an official source. For each stock, how many points (integer, -15 to 15) would you add to your current adjustment, and why in one plain sentence?\n${untrusted("TIP", `${whatIfItem.headline}\n${whatIfItem.scan?.cleanText ?? whatIfItem.body}`)}\nCurrent view:\n${forecasts.map((f) => `${f.ticker} (${UNIVERSE[f.ticker].sector}): base ${pct(f.baseRate)}, adjustment ${f.judgeAdjPts}, ${f.thesis}`).join("\n")}`,
+            input: `This tip is NOT confirmed. Imagine it were confirmed by an official source. For each stock, how many points (integer, -15 to 15) would you add to your current adjustment, and why in one plain sentence?\n${untrusted("TIP", `${whatIfItem.headline}\n${whatIfItem.scan?.cleanText ?? whatIfItem.body}`)}\nCurrent view:\n${forecasts.map((f) => `${f.ticker} (${stockInfo(f.ticker).sector}): base ${pct(f.baseRate)}, adjustment ${f.judgeAdjPts}, ${f.thesis}`).join("\n")}`,
           }));
           usage(r.usage);
           data = r.data;
@@ -291,7 +304,7 @@ export async function* runDesk(req: AnalyzeRequest): AsyncGenerator<StreamEvent>
         .map((it) => ({ headline: it.headline, status: it.status, why: it.statusReason ?? "" }));
     const facts = {
       stocks: forecasts.map((f) => ({
-        ticker: f.ticker, name: UNIVERSE[f.ticker].name,
+        ticker: f.ticker, name: stockInfo(f.ticker).name,
         probability: `${pct(f.probability)} (${verbal(f.probability)}; about ${Math.round(f.probability * 100)} out of 100)`,
         chanceOutOf100: Math.round(f.probability * 100),
         thesis: f.thesis,
@@ -359,6 +372,7 @@ export async function* runDesk(req: AnalyzeRequest): AsyncGenerator<StreamEvent>
       stats: { ...stats, costUsd: Math.round(stats.costUsd * 10000) / 10000, ms: Date.now() - started },
       sourcesHealth: market.sourcesHealth,
       memos,
+      stocks: stocks.filter((s) => usable.includes(s.ticker)),
     };
     yield* ch.during(Promise.resolve());
     await kvSet(`run:${sessionId}`, result, 60 * 60 * 24 * 7);

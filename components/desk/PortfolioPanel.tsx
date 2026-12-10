@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Building2, CheckCircle2, PieChart, Scissors, TrendingDown, Wallet } from "lucide-react";
 import type { LimitCheck, Portfolio, StressResult } from "@/lib/types";
-import { UNIVERSE } from "@/lib/data/universe";
+import { stockName } from "@/lib/data/universe";
 import { formatINR } from "@/lib/i18n";
 import { Explained, Term } from "./Term";
 import { useT } from "./LangContext";
@@ -95,7 +95,7 @@ export function PortfolioPanel({
   const hi = lang === "hi" ? "hi" : undefined;
   const k = amount / portfolio.capital;
   const money = (rupees: number) => formatINR(Math.round(rupees * k), lang);
-  const nameOf = (tk: keyof typeof UNIVERSE) => (lang === "hi" ? UNIVERSE[tk].nameHi : UNIVERSE[tk].name);
+  const nameOf = (tk: string) => (stockName(tk, lang));
   const positions = [...portfolio.positions].sort((a, b) => b.weight - a.weight);
   const held = positions.filter((p) => p.weight > 0);
   const cashPct = portfolio.cash / portfolio.capital;

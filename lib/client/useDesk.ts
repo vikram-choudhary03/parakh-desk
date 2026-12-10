@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { DeskMemo, FeedItem, RunResult, Stage, Ticker } from "@/lib/types";
-import { DEFAULT_TICKERS } from "@/lib/data/universe";
+import { DEFAULT_TICKERS, registerStocks } from "@/lib/data/universe";
 import type { Lang } from "@/lib/i18n";
 import { streamAnalyze } from "./stream";
 import { MEMO_SCRIPT, RESULT, withShock } from "./fixtures";
@@ -112,6 +112,7 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
     } catch {
       /* ignore corrupt storage */
     }
+    registerStocks(result?.stocks);
     const view: View = result ? (saved?.view && saved.view !== "home" ? saved.view : result.tickers.length === 1 ? "stock" : "practice") : "home";
     const focus = view === "stock" ? (saved?.focus && result?.tickers.includes(saved.focus) ? saved.focus : result?.tickers[0] ?? null) : null;
     setState((s) => ({
@@ -183,6 +184,7 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
         if (ev.type === "memo") setState((s) => ({ ...s, stage: ev.memo.stage, memos: [...s.memos, ev.memo] }));
         else if (ev.type === "stage") setState((s) => ({ ...s, stage: ev.stage }));
         else if (ev.type === "result") {
+          registerStocks(ev.result.stocks);
           try {
             localStorage.setItem(resultKey(args.sessionId), JSON.stringify(ev.result));
           } catch {
