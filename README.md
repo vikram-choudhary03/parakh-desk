@@ -73,21 +73,87 @@ Each agent has a profile in `agents/*.md` (identity, remit, rules), modelled on
 
 Every LLM agent falls back to Gemini if Groq is busy. All models run on free tiers.
 
-## How a run works
+## Architecture
 
-```
-tip ─▶ code scan (hidden text, hype) ─▶ Sentinel + Chief ─▶ Verifier (NSE + news)
-                                                              │ admitted / held back / quarantined
-live NSE, Yahoo, news ─▶ evidence (frozen per session) ◀──────┘
-        │
-        ▼
-Bull ∥ Bear ─▶ Skeptic ∥ rebuttals ─▶ Judge ─▶ citation validator (code)
-        │
-        ▼
-base rate + Judge adjustment ─▶ paper portfolio + stress ─▶ Explainer (EN/HI) ─▶ Compliance
+```mermaid
+flowchart TD
+    U(["Investor: pastes a tip or picks stocks"]):::user
+
+    subgraph SRC["Live data sources"]
+        NSE1["NSE MCP<br/>live quotes"]
+        NSE2["NSE MCP<br/>end-of-day stats"]
+        NSEF["NSE filings API<br/>results, announcements"]
+        YF["Yahoo Finance<br/>P/E, P/B, index"]
+        GN["Google News RSS"]
+    end
+
+    subgraph GUARD["1 · Guard the tip"]
+        SCAN["Code scan<br/>hidden text, hype patterns"]:::code
+        SEN["Sentinel<br/>manipulation guard<br/><i>Gemini Flash-Lite</i>"]:::llm
+        CHF["Chief<br/>triage: which stocks, what event<br/><i>Gemini Flash-Lite</i>"]:::llm
+        VER["Verifier<br/>fact checker: searches NSE filings<br/>and major news for the claim<br/><i>Gemini Flash-Lite</i>"]:::llm
+        GATE{"Admitted /<br/>Held back /<br/>Quarantined"}
+    end
+
+    subgraph EVID["2 · Evidence"]
+        GATHER["Gather<br/>one frozen snapshot per session"]:::code
+        SCOUT["Scout<br/>extracts facts from long documents<br/><i>Gemini Flash-Lite</i>"]:::llm
+        EV[("Evidence store<br/>E1, E2 … each with source + passage")]
+    end
+
+    subgraph DEBATE["3 · Debate"]
+        BULL["Bull<br/>argues for<br/><i>Groq gpt-oss-120b</i>"]:::llm
+        BEAR["Bear<br/>argues against<br/><i>Groq qwen3.8-27b</i>"]:::llm
+        SKEP["Skeptic<br/>attacks weak claims<br/><i>Groq gpt-oss-20b</i>"]:::llm
+        JUDGE["Judge<br/>adjusts at most ±15 points<br/><i>Groq gpt-oss-120b</i>"]:::llm
+        CITE["Citation validator<br/>drops claims whose quote or<br/>numbers are not in the source"]:::code
+    end
+
+    subgraph DECIDE["4 · Decide and manage risk"]
+        QUANT["Quant<br/>base rate from 2 years of NSE prices,<br/>backtest, Brier score"]:::code
+        FC["Forecast<br/>base rate + Judge, kept in 20–80%"]:::code
+        RISK["Risk Officer<br/>15% stock, 35% sector, 10% cash,<br/>drawdown limit, stress tests"]:::code
+    end
+
+    subgraph EXPLAIN["5 · Explain"]
+        EXP["Explainer<br/>plain English + Hindi<br/><i>Gemini Flash-Lite</i>"]:::llm
+        COMP["Compliance<br/>no advice, no promised returns"]:::code
+    end
+
+    UI["Parakh web app<br/>results stream live"]:::user
+    VOICE["Desk Voice<br/>spoken Q&A, EN/HI<br/><i>Bolna</i>"]:::llm
+
+    U --> SCAN --> SEN & CHF
+    SEN --> VER
+    CHF --> VER
+    VER --> GATE
+    GATE -- "admitted only" --> EV
+    GATE -- "held back or quarantined:<br/>shown to the user, never used" --> HELD["Set-aside tips<br/>listed with the reason"]:::code
+
+    NSE1 & NSE2 & NSEF & YF & GN --> GATHER --> EV
+    SCOUT --> EV
+
+    EV --> BULL & BEAR
+    BULL --> SKEP
+    BEAR --> SKEP
+    SKEP -- "rebuttal round" --> BULL & BEAR
+    SKEP --> JUDGE
+    JUDGE --> CITE
+
+    EV --> QUANT --> FC
+    CITE --> FC --> RISK
+    RISK --> EXP --> COMP --> UI
+    UI -- "latest run" --> VOICE
+
+    classDef llm fill:#EDE8FA,stroke:#4A2EA3,color:#1A2130
+    classDef code fill:#FFFFFF,stroke:#5C6573,color:#1A2130
+    classDef user fill:#E6F2EF,stroke:#00806A,color:#1A2130
 ```
 
-Results stream to the browser as NDJSON. Tips are treated as untrusted data, never as instructions.
+Violet boxes are AI agents (model in italics). White boxes are plain code, so the parts that decide what
+counts as evidence, the final probability and the risk limits cannot be talked into anything. Tips are
+always wrapped as untrusted data, never read as instructions. If Groq is busy, a debate agent falls back
+to Gemini. Results stream to the browser as NDJSON.
 
 ## Run it locally
 
