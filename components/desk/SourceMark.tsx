@@ -42,10 +42,11 @@ export function SourceMark({ ev, quote, index }: { ev?: EvidenceItem; quote: str
         <button
           type="button"
           className="press group ml-1.5 inline-flex min-h-[28px] translate-y-[1px] items-center gap-1 rounded-[3px] border border-stamp/35 px-1.5 align-baseline text-[12px] font-semibold leading-4 text-stamp hover:border-stamp hover:bg-stamp-wash"
-          aria-label={`${shortSource(ev)}: ${t.openSource}`}
         >
+          {/* The visible text is the accessible name; the action is added for screen readers only. */}
           <span className="condensed">{shortSource(ev)}</span>
           <sup className="num text-[10px] font-bold">{index}</sup>
+          <span className="sr-only">: {t.openSource}</span>
         </button>
       </Popover.Trigger>
       <Popover.Portal>

@@ -77,7 +77,9 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
   const abortRef = useRef<AbortController | null>(null);
   const timersRef = useRef<number[]>([]);
 
-  // Load session id, feed and the last result from this browser.
+  // Load session id, feed and the last result from this browser. localStorage only exists after
+  // mount (the page is server-rendered), so this one-time sync from storage must run in an effect.
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     let sid = "demo";
     if (!demo) {
@@ -117,6 +119,7 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
       tickers: result?.tickers.length ? result.tickers : s.tickers, view, focus, tipId: saved?.tipId ?? null,
     }));
   }, [demo, demoState]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Persist the feed and where the user is.
   useEffect(() => {

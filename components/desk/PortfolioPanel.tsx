@@ -103,11 +103,11 @@ export function PortfolioPanel({
   // and the list. Validated categorical set; teal and rust stay reserved for "better / worse".
   // Yellow and pink are light, so their labels use dark text.
   const HUES = [
-    { bg: "#257de0", ink: "#fff" },
+    { bg: "#1b64be", ink: "#fff" },
     { bg: "#ee7fac", ink: "var(--ink)" },
     { bg: "#f2a600", ink: "var(--ink)" },
     { bg: "#6a4ce2", ink: "#fff" },
-    { bg: "#ec4647", ink: "#fff" },
+    { bg: "#c93536", ink: "#fff" },
   ];
   const pickOrder = portfolio.positions.map((p) => p.ticker as string);
   const hueOf = (tk: string) => HUES[Math.max(0, pickOrder.indexOf(tk)) % HUES.length];
@@ -222,7 +222,7 @@ export function PortfolioPanel({
                     <Explained text={t.b.pf.rules[key].rule} />
                   </div>
                   <div className="mt-0.5 text-[13.5px] leading-[20px] text-pencil">{t.b.pf.rules[key].why}</div>
-                  <div className={`mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold ${cut ? "text-margin" : "text-up"}`}>
+                  <div className={`mt-2 inline-flex items-center gap-1.5 text-[13px] font-semibold ${cut ? "text-margin" : "text-up-text"}`}>
                     {cut ? <Scissors size={14} aria-hidden /> : <CheckCircle2 size={14} aria-hidden />}
                     {cut ? t.b.pf.cut : t.b.pf.kept}
                   </div>
@@ -270,7 +270,7 @@ export function PortfolioPanel({
                 <p className="num mt-2 text-[17px] font-semibold leading-[23px] text-ink">
                   {money(portfolio.capital)} <span className="text-pencil">→</span> {money(after)}
                 </p>
-                <p className={`text-[13.5px] font-semibold ${s.pnlRupees < 0 ? "text-down" : "text-up"}`} lang={hi}>
+                <p className={`text-[13.5px] font-semibold ${s.pnlRupees < 0 ? "text-down-text" : "text-up-text"}`} lang={hi}>
                   ({s.pnlRupees < 0 ? t.b.pf.lose(delta) : t.b.pf.gain(delta)})
                 </p>
                 <p className="mt-2 text-[13.5px] leading-[20px] text-pencil" lang={hi}>

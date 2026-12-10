@@ -39,10 +39,15 @@ export function Header({
 }) {
   const { t } = useT();
   const [open, setOpen] = useState<boolean | null>(null);
+  // Market hours depend on the viewer's clock, so read it after mount, then once a minute.
   useEffect(() => {
-    setOpen(nseOpen(new Date()));
-    const id = window.setInterval(() => setOpen(nseOpen(new Date())), 60_000);
-    return () => window.clearInterval(id);
+    const tick = () => setOpen(nseOpen(new Date()));
+    const first = window.setTimeout(tick, 0);
+    const id = window.setInterval(tick, 60_000);
+    return () => {
+      window.clearTimeout(first);
+      window.clearInterval(id);
+    };
   }, []);
 
   return (

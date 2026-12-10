@@ -45,7 +45,6 @@ export function CompareBoard({ result, onOpen }: { result: RunResult; onOpen: (t
                 type="button"
                 onClick={() => onOpen(f.ticker)}
                 className={`press group grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-2 py-4 text-left hover:bg-leaf md:grid-cols-[minmax(150px,1.1fr)_minmax(150px,1fr)_150px_minmax(180px,1.6fr)_28px] md:items-center md:gap-x-5 md:px-0 ${moved !== undefined ? "bg-[linear-gradient(90deg,var(--stamp-wash),transparent_60%)]" : ""}`}
-                aria-label={`${name}: ${t.b.short[verbalKey(f.probability)]}, ${t.b.chance(n)}. ${t.b.open}`}
               >
                 <span className="min-w-0">
                   <span className="block truncate text-[16px] font-semibold text-ink" lang={hi}>
@@ -66,7 +65,7 @@ export function CompareBoard({ result, onOpen }: { result: RunResult; onOpen: (t
                 <span className="col-start-2 row-span-2 row-start-1 flex flex-col items-end gap-1.5 md:col-start-auto md:row-span-1 md:row-start-auto md:items-start">
                   <span className="num text-[20px] font-semibold leading-none text-ink">
                     {moved !== undefined && <span className="mr-1 text-[14px] font-semibold text-pencil line-through decoration-pencil/60">{moved}</span>}
-                    <span className={f.probability >= 0.5 ? "text-up" : "text-down"}>{n}</span>
+                    <span className={f.probability >= 0.5 ? "text-up-text" : "text-down-text"}>{n}</span>
                   </span>
                   <DotArray value={n} from={moved} label={t.b.dotsLabel(n, name)} compact />
                 </span>
@@ -74,6 +73,7 @@ export function CompareBoard({ result, onOpen }: { result: RunResult; onOpen: (t
                   {reason}
                 </span>
                 <ArrowRight size={18} aria-hidden className="hidden text-stamp transition-transform duration-200 group-hover:translate-x-0.5 md:block" />
+                <span className="sr-only">. {t.b.open}</span>
               </button>
             </li>
           );

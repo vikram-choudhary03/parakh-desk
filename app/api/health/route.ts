@@ -5,6 +5,7 @@ import { callNseTool, NSE_MCP_EOD, NSE_MCP_LIVE } from "@/lib/data/nseMcp";
 import { corpInfoUrl } from "@/lib/data/nseFilings";
 import { searchNews } from "@/lib/data/news";
 import { kvPing, storeKind } from "@/lib/store/redis";
+import { clientIp, rateLimit } from "@/lib/ratelimit";
 
 
 type Probe = { status: "ok" | "failed" | "skipped"; ms: number; detail?: string };
@@ -29,7 +30,12 @@ async function timedFetch(url: string, init: RequestInit = {}, ms = 6000): Promi
   }
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  // Each check calls the model providers, so limit it to protect the free quotas.
+  const rl = await rateLimit(`health:${clientIp(req)}`, 6, 60);
+  if (!rl.ok) {
+    return Response.json({ error: "Too many health checks. Try again shortly." }, { status: 429, headers: { "Retry-After": String(rl.retryInSec) } });
+  }
   const gemini = process.env.GEMINI_API_KEY;
   const groq = process.env.GROQ_API_KEY;
 

@@ -58,15 +58,19 @@ function DeskBody({ desk, initialOpen }: { desk: ReturnType<typeof useDesk>; ini
   const { state, setLang, setAmount, toggleTicker, run, checkTip, learnStock, compare, goHome, openPractice } = desk;
   const running = state.phase === "running";
   const r = state.result;
-  const [retryIn, setRetryIn] = useState<number | null>(null);
+  const busyFor = state.phase === "error" ? state.error?.retryInSec ?? null : null;
+  const [retryIn, setRetryIn] = useState<number | null>(busyFor);
   const [open, setOpen] = useState<Ticker | null>(initialOpen ?? null);
 
+  // Restart the countdown whenever a new "desk is busy" error arrives (adjusting state during render).
+  const [seenError, setSeenError] = useState(state.error);
+  if (seenError !== state.error) {
+    setSeenError(state.error);
+    setRetryIn(busyFor);
+  }
+
   useEffect(() => {
-    if (state.phase !== "error" || !state.error?.retryInSec) {
-      setRetryIn(null);
-      return;
-    }
-    setRetryIn(state.error.retryInSec);
+    if (!busyFor) return;
     const id = window.setInterval(() => {
       setRetryIn((s) => {
         if (s === null) return null;
@@ -79,8 +83,8 @@ function DeskBody({ desk, initialOpen }: { desk: ReturnType<typeof useDesk>; ini
       });
     }, 1000);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.phase, state.error]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` is stable; restart only on a new error
+  }, [busyFor, state.error]);
 
   const tip: FeedItem | undefined = state.tipId
     ? r?.feed.find((f) => f.id === state.tipId) ?? state.feed.find((f) => f.id === state.tipId)

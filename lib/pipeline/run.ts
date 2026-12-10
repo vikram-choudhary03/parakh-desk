@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import type { z } from "zod";
 import type {
-  AnalyzeRequest, BeginnerBullet, BeginnerView, Claim, DeskMemo, EvidenceItem, ExplainText, FeedItem, Forecast,
+  AnalyzeRequest, BeginnerBullet, BeginnerView, Claim, DeskMemo, EvidenceItem, FeedItem, Forecast,
   QuantStats, RunResult, Stage, StreamEvent, Ticker,
 } from "@/lib/types";
 import { memo } from "@/lib/agents/envelope";

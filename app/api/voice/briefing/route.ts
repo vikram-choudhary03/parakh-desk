@@ -5,6 +5,7 @@ import { TICKERS } from "@/lib/types";
 import { kvGet } from "@/lib/store/redis";
 import { checkCompliance, DISCLAIMER_EN, DISCLAIMER_HI } from "@/lib/compliance";
 import { UNIVERSE } from "@/lib/data/universe";
+import { clientIp, rateLimit } from "@/lib/ratelimit";
 
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -39,6 +40,8 @@ export function buildBriefing(run: RunResult | null, lang: "en" | "hi", ticker?:
 }
 
 export async function GET(req: NextRequest) {
+  const rl = await rateLimit(`briefing:${clientIp(req)}`, 120, 60);
+  if (!rl.ok) return Response.json({ error: "Too many requests" }, { status: 429, headers: { "Retry-After": String(rl.retryInSec) } });
   const sp = req.nextUrl.searchParams;
   const sessionId = sp.get("session_id") ?? sp.get("sessionId") ?? "";
   const lang = sp.get("lang") === "hi" ? "hi" : "en";

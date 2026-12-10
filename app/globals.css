@@ -19,6 +19,9 @@
   --up-wash: #e3f2ee;
   --down: #b4561c; /* forecast below 50% */
   --down-wash: #f8ece3;
+  /* Darker steps of up/down for small text, so it passes 4.5:1 on paper and washes. */
+  --up-text: #006b59;
+  --down-text: #9a4818;
   --checking: #8a6a00; /* amber: being checked */
   --checking-wash: #fbf4dd;
 
@@ -50,6 +53,8 @@
   --color-up-wash: var(--up-wash);
   --color-down: var(--down);
   --color-down-wash: var(--down-wash);
+  --color-up-text: var(--up-text);
+  --color-down-text: var(--down-text);
   --color-checking: var(--checking);
   --color-checking-wash: var(--checking-wash);
 

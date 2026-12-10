@@ -24,8 +24,15 @@ export function DotArray({
   const start = from !== undefined ? scale(from) : target;
   const [shown, setShown] = useState(start);
 
-  useEffect(() => {
+  // When the before/after pair changes, jump back to "before" during render, then animate to "after".
+  const pair = `${start}:${target}`;
+  const [seenPair, setSeenPair] = useState(pair);
+  if (seenPair !== pair) {
+    setSeenPair(pair);
     setShown(start);
+  }
+
+  useEffect(() => {
     if (start === target) return;
     const id = window.setTimeout(() => setShown(target), 650);
     return () => window.clearTimeout(id);

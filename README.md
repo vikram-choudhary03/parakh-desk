@@ -24,6 +24,19 @@ English or Hindi, with a source for every claim.
   35% per sector, 10% cash minimum, worst past fall under 15%) and "what if" stress tests.
 - **Voice.** Ask the desk by voice in English or Hindi (Bolna).
 
+## The eight requirements, and where they live
+
+| # | Requirement (handbook 2.5) | How Parakh meets it | Code |
+|---|---|---|---|
+| 01 | Researches filings, prices, news, sentiment | Live NSE quotes, NSE filings, price stats, Yahoo fundamentals, news; hype scoring for social posts | `lib/data/*`, `lib/guard/hype.ts` |
+| 02 | Debates: 3+ agents and a judge | Bull, Bear and Skeptic argue with a rebuttal round; the Judge forms the thesis | `lib/pipeline/debate.ts`, `agents/*.md` |
+| 03 | Commits to a forecast | "62 in 100 to beat NIFTY 50 in 4 weeks": base rate plus Judge (±15), kept within 20–80 | `lib/quant/baseRate.ts`, `lib/pipeline/run.ts` |
+| 04 | Cites everything | Every claim names an evidence id and quotes its passage; code drops claims whose quote or numbers are not in the source | `lib/cite/validator.ts` |
+| 05 | Rejects manipulation | Hidden-text and injection scan, Sentinel, Verifier (NSE + major news), trust tiers, quarantine; tips are untrusted data | `lib/guard/*`, `lib/pipeline/intake.ts` |
+| 06 | Manages risk | Paper portfolio with 15% stock, 35% sector, 10% cash and drawdown limits; stress tests and VaR | `lib/risk/*` |
+| 07 | Explains simply (voice / Indian language bonus) | Beginner layout, terms explained on hover, Hindi, Bolna voice | `components/desk/*`, `lib/glossary.ts`, `lib/i18n.ts` |
+| 08 | Stays within guardrails | Compliance filter (no buy/sell advice, no promised returns), disclosures on every screen, paper trades only | `lib/compliance.ts` |
+
 ## Market Shock tests
 
 `npm run shocks -- https://parakh-desk.vercel.app` runs 8 checks against a live deployment:
@@ -91,9 +104,41 @@ npm install
 cp .env.example .env.local   # add GEMINI_API_KEY; GROQ_API_KEY, BOLNA_*, KV_* are optional
 npm run dev                  # http://localhost:3000  (add ?demo=fixture to run without keys)
 npm test                     # unit tests
+npm run lint && npm run typecheck
 npm run desk                 # one run in the terminal
 npm run shocks -- http://localhost:3000
 ```
+
+## Testing
+
+- **Unit tests (Vitest, `tests/`):** citation validator, injection and hype guards, compliance,
+  stock detection, quant and risk maths. No network or model calls.
+- **Market Shock check (`scripts/shock-check.ts`):** 8 end-to-end checks against a running
+  deployment, listed above.
+- **CI (`.github/workflows/ci.yml`):** lint, type check, unit tests and a production build on every push.
+
+## Cost and speed
+
+- **Free tiers only:** Groq and Gemini free tiers, Upstash free Redis, Vercel Hobby. Every run shows
+  its model calls, tokens and list-price cost in a run receipt.
+- **Few calls:** agents work in batches (all stocks in one call per role), about 7–10 model calls
+  per run; a one-stock run finishes in about 15–25 seconds.
+- **Caching:** market data is cached for 10 minutes and frozen per session; tip verdicts and runs
+  are cached by content hash, so re-running unchanged inputs costs no model calls.
+- **Right-sized models:** prompts too large for Groq's free per-minute budget go straight to Gemini,
+  and a busy provider falls back instead of waiting.
+
+## Security
+
+- **Tips are untrusted data.** They are scanned for hidden text and prompt injection, wrapped as data
+  in every prompt, and never decide which tool or URL is fetched.
+- **Code makes the decisions that matter:** what counts as evidence, the final probability (capped
+  ±15 around a base rate) and all risk limits.
+- **Link fetching is guarded** against private and internal addresses (`lib/guard/fetchUrl.ts`).
+- **Inputs are validated** with zod or strict patterns; every public API route is rate-limited per IP.
+- **Secrets** live only in environment variables (`.env.example` lists them; none are in the repo).
+- **Security headers** (frame blocking, no sniffing, strict referrer and permissions) are set in
+  `next.config.ts`.
 
 ## Stack
 

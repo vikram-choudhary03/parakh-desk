@@ -77,12 +77,12 @@ function bulletsFor(result: RunResult, f: Forecast, lang: "en" | "hi", kind: "wh
 function Q({ n, title, children, id }: { n: number; title: React.ReactNode; children: React.ReactNode; id: string }) {
   return (
     <section aria-labelledby={id} className="border-t border-rule pt-6">
-      <h3 id={id} className="flex items-baseline gap-2.5 text-[18px] font-semibold leading-[24px] text-ink">
+      <h2 id={id} className="flex items-baseline gap-2.5 text-[18px] font-semibold leading-[24px] text-ink">
         <span className="num text-[14px] font-semibold text-stamp" aria-hidden>
           {n}
         </span>
         {title}
-      </h3>
+      </h2>
       <div className="mt-3 pl-0 sm:pl-[22px]">{children}</div>
     </section>
   );
@@ -127,6 +127,7 @@ export function StockResult({
     : "";
   let q = 0;
   const verdict = t.b.verdict[vk];
+  const Heading = inSheet ? "h2" : "h1";
   const marketWord = lang === "hi" ? "बाज़ार" : "the market";
   const mi = verdict.indexOf(marketWord);
 
@@ -134,9 +135,10 @@ export function StockResult({
     <TermExtras value={extrasFor(f, result, lang)}>
       <article aria-labelledby={`sr-${f.ticker}`} className="space-y-7">
         <header className={inSheet ? "pr-10" : ""}>
-          <h2 id={`sr-${f.ticker}`} className="wide text-[28px] font-semibold leading-[34px] tracking-[-0.01em] text-ink sm:text-h1 sm:leading-[42px]">
+          {/* The page's main heading on the one-stock screen; a sub-heading inside the side panel. */}
+          <Heading id={`sr-${f.ticker}`} className="wide text-[28px] font-semibold leading-[34px] tracking-[-0.01em] text-ink sm:text-h1 sm:leading-[42px]">
             <span lang={hi}>{name}</span>
-          </h2>
+          </Heading>
           <p className="mt-1 text-[14px] text-pencil">
             <span className="condensed font-semibold tracking-wide">{f.ticker}</span> ·{" "}
             <Term id="sector">{info.sector}</Term> · <span lang={hi}>{t.b.horizon}</span>
@@ -207,17 +209,17 @@ export function StockResult({
         <Q n={++q} id={`q3-${f.ticker}`} title={<span lang={hi}>{t.b.whyTitle} · {t.b.risksTitle}</span>}>
           <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
             <div>
-              <h4 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.06em] text-up" lang={hi}>
+              <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.06em] text-up-text" lang={hi}>
                 {t.b.whyTitle}
-              </h4>
+              </h3>
               <div lang={hi}>
                 <Bullets items={bulletsFor(result, f, lang, "why")} result={result} f={f} tone="up" />
               </div>
             </div>
             <div>
-              <h4 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.06em] text-down" lang={hi}>
+              <h3 className="mb-2 text-[13px] font-semibold uppercase tracking-[0.06em] text-down-text" lang={hi}>
                 {t.b.risksTitle}
-              </h4>
+              </h3>
               <div lang={hi}>
                 <Bullets items={bulletsFor(result, f, lang, "risks")} result={result} f={f} tone="down" />
               </div>
