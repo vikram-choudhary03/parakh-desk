@@ -10,6 +10,7 @@ import { DebateClaims, JudgeOutput, type ClaimOut } from "@/lib/schemas";
 import { untrusted } from "@/lib/agents/prompt";
 import { memo } from "@/lib/agents/envelope";
 import { stockInfo } from "@/lib/data/universe";
+import { signedPct as sign, wholePct as pct } from "@/lib/format";
 import { cacheGet, cacheSet, hashOf } from "./cache";
 
 export interface JudgeEntry {
@@ -34,9 +35,6 @@ export interface DebateCtx {
   usage: (u: CallUsage, cached?: boolean) => void;
   cachedCalls: (n: number) => void;
 }
-
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-const sign = (x: number) => `${x >= 0 ? "+" : ""}${(x * 100).toFixed(1)}%`;
 
 export function packFor(t: Ticker, evidence: EvidenceItem[]): EvidenceItem[] {
   return evidence

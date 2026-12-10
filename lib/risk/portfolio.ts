@@ -2,7 +2,7 @@
 // Size ∝ edge (probability − 50%) ÷ volatility, then hard limits are enforced in order:
 // 15% per stock, 35% per sector, at least 10% cash, and a 15% historical drawdown cap.
 
-import type { Forecast, LimitCheck, Portfolio, Position, QuantStats, Ticker } from "@/lib/types";
+import type { Forecast, LimitCheck, Portfolio, Position, QuantStats } from "@/lib/types";
 import { stockInfo } from "@/lib/data/universe";
 import { maxDrawdown } from "@/lib/quant/stats";
 import { portfolioReturns, valuePath } from "./var";
@@ -136,8 +136,4 @@ export function buildPortfolio(forecasts: Forecast[], quant: QuantStats[], serie
     checks,
     histMaxDrawdown: mdd,
   };
-}
-
-export function tickersOf(p: Portfolio): Ticker[] {
-  return p.positions.map((x) => x.ticker);
 }

@@ -57,11 +57,7 @@ function summarise(outcomes: Outcome[] | undefined): SourceHealth {
   return "failed";
 }
 
-export async function gatherEvidence(
-  tickers: Ticker[],
-  opts: { signal?: AbortSignal } = {},
-): Promise<GatherResult> {
-  void opts;
+export async function gatherEvidence(tickers: Ticker[]): Promise<GatherResult> {
   const now = new Date().toISOString();
   const snap = getSnapshot();
   const snapAt = snap.fetchedAt;

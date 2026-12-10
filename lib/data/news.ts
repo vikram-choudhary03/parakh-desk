@@ -39,6 +39,13 @@ export function newsSearchUrl(query: string): string {
   return `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-IN&gl=IN&ceid=IN:en`;
 }
 
+/** An RSS date as ISO text, or "" if it is missing or not a real date (one bad item must not drop the rest). */
+export function isoOrEmpty(date: string | undefined): string {
+  if (!date) return "";
+  const d = new Date(date);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString();
+}
+
 let queue: Promise<unknown> = Promise.resolve();
 /** Runs Google News requests one after another, 250 ms apart. */
 function oneAtATime<T>(fn: () => Promise<T>): Promise<T> {
@@ -62,8 +69,7 @@ export function searchNews(query: string, limit = 8): Promise<NewsHit[]> {
       await new Promise((r) => setTimeout(r, 1500));
       return get();
     });
-    if (!res.ok) throw new Error(`Google News HTTP ${res.status}`);
-    const xml = await res.text();
+    const xml = await res.text(); // get() already rejected any non-OK reply
     const doc = parser.parse(xml) as { rss?: { channel?: { item?: RssItem | RssItem[] } } };
     const raw = doc.rss?.channel?.item;
     const items = Array.isArray(raw) ? raw : raw ? [raw] : [];
@@ -76,7 +82,7 @@ export function searchNews(query: string, limit = 8): Promise<NewsHit[]> {
         title: title.trim(),
         url: String(it.link ?? ""),
         domain: domainOf(src?.["@_url"]) || outlet,
-        publishedAt: it.pubDate ? new Date(it.pubDate).toISOString() : "",
+        publishedAt: isoOrEmpty(it.pubDate),
         snippet: stripHtml(String(it.description ?? "")).slice(0, 300),
       };
     });

@@ -76,4 +76,3 @@ export const isFeatured = (t: string): boolean => t in FEATURED;
 
 export const DEFAULT_TICKERS: Ticker[] = ["HDFCBANK", "SBIN", "TCS", "MARUTI", "ITC"];
 export const INDEX_YAHOO = "^NSEI";
-export const INDEX_NAME = "NIFTY 50";

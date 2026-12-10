@@ -4,8 +4,9 @@
 import { callNseTool, NSE_MCP_EOD, NSE_MCP_LIVE } from "@/lib/data/nseMcp";
 import { corpInfoUrl } from "@/lib/data/nseFilings";
 import { searchNews } from "@/lib/data/news";
+import { FALLBACK_MODEL } from "@/lib/llm";
 import { kvPing, storeKind } from "@/lib/store/redis";
-import { clientIp, rateLimit } from "@/lib/ratelimit";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/ratelimit";
 
 
 type Probe = { status: "ok" | "failed" | "skipped"; ms: number; detail?: string };
@@ -34,7 +35,7 @@ export async function GET(req: Request) {
   // Each check calls the model providers, so limit it to protect the free quotas.
   const rl = await rateLimit(`health:${clientIp(req)}`, 6, 60);
   if (!rl.ok) {
-    return Response.json({ error: "Too many health checks. Try again shortly." }, { status: 429, headers: { "Retry-After": String(rl.retryInSec) } });
+    return tooManyRequests(rl, "Too many health checks.");
   }
   const gemini = process.env.GEMINI_API_KEY;
   const groq = process.env.GROQ_API_KEY;
@@ -73,7 +74,7 @@ export async function GET(req: Request) {
     gemini
       ? probe(async () => {
           const r = await timedFetch(
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+            `https://generativelanguage.googleapis.com/v1beta/models/${FALLBACK_MODEL}:generateContent`,
             {
               method: "POST",
               headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },

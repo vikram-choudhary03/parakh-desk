@@ -23,8 +23,13 @@ export function createLimiter(max: number) {
   };
 }
 
-const n = (v: string | undefined, d: number) => (v && Number(v) > 0 ? Number(v) : d);
+/** A positive number from an env value, or the default when it is missing or not a positive number. */
+export function envNumber(v: string | undefined, fallback: number): number {
+  const x = Number(v);
+  return v && Number.isFinite(x) && x > 0 ? x : fallback;
+}
+
 export const limiters = {
-  gemini: createLimiter(n(process.env.DESK_GEMINI_CONCURRENCY, 2)),
-  groq: createLimiter(n(process.env.DESK_GROQ_CONCURRENCY, 3)),
+  gemini: createLimiter(envNumber(process.env.DESK_GEMINI_CONCURRENCY, 2)),
+  groq: createLimiter(envNumber(process.env.DESK_GROQ_CONCURRENCY, 3)),
 };

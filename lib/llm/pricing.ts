@@ -12,8 +12,3 @@ export function listPriceUsd(model: string, inTok: number, outTok: number): numb
   const p = LIST[model] ?? { in: 0.5, out: 2 };
   return (inTok * p.in + outTok * p.out) / 1_000_000;
 }
-
-/** Free tiers: no charge. Kept separate so the UI can show both numbers honestly. */
-export function actualCostUsd(): number {
-  return 0;
-}

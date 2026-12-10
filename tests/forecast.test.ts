@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { probabilityFrom, verbal } from "@/lib/pipeline/run";
+import { probabilityFrom, verbal } from "@/lib/pipeline/forecast";
 import { formatINR, verbalKey } from "@/lib/i18n";
 import { clip, maxDrawdown, round } from "@/lib/quant/stats";
 

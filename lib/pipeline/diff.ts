@@ -5,8 +5,7 @@ import { getProfile } from "@/lib/agents/profiles.generated";
 import { ChiefDiff } from "@/lib/schemas";
 import { untrusted } from "@/lib/agents/prompt";
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
-const short = (s: string, n = 80) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
+import { shorten, wholePct as pct } from "@/lib/format";
 
 export async function computeChanges(
   prev: RunResult | null,
@@ -31,7 +30,7 @@ export async function computeChanges(
       const held = affectedBy.find((i) => i.status !== "admitted");
       changes.push(
         held
-          ? { ticker: f.ticker, from: before.probability, to: f.probability, kind: "unchanged_held_back", because: `The tip “${short(held.headline)}” was ${held.status === "quarantined" ? "set aside" : "held back"}, so this forecast did not change.`, evidenceIds: [] }
+          ? { ticker: f.ticker, from: before.probability, to: f.probability, kind: "unchanged_held_back", because: `The tip “${shorten(held.headline, 80)}” was ${held.status === "quarantined" ? "set aside" : "held back"}, so this forecast did not change.`, evidenceIds: [] }
           : { ticker: f.ticker, from: before.probability, to: f.probability, kind: "unchanged", because: "No new confirmed information for this stock.", evidenceIds: [] },
       );
       continue;
@@ -44,7 +43,7 @@ export async function computeChanges(
       to: f.probability,
       kind: "changed",
       because: trigger
-        ? `After the confirmed news “${short(trigger.headline)}”, the Judge moved this from ${pct(before.probability)} to ${pct(f.probability)}. ${f.thesis}`
+        ? `After the confirmed news “${shorten(trigger.headline, 80)}”, the Judge moved this from ${pct(before.probability)} to ${pct(f.probability)}. ${f.thesis}`
         : `The Judge moved this from ${pct(before.probability)} to ${pct(f.probability)}. ${f.thesis}`,
       evidenceIds: [...new Set([...cited, ...(trigger?.evidenceId ? [trigger.evidenceId] : [])])],
     });

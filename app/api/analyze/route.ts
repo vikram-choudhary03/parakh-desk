@@ -4,7 +4,7 @@ import { TICKER_RE, type AnalyzeRequest, type FeedItem } from "@/lib/types";
 import { isListed } from "@/lib/data/listed";
 import { runDesk } from "@/lib/pipeline/run";
 import { encodeEvent } from "@/lib/agents/envelope";
-import { rateLimit } from "@/lib/ratelimit";
+import { clientIp, rateLimit, SESSION_ID_RE, tooManyRequests } from "@/lib/ratelimit";
 
 export const maxDuration = 300;
 
@@ -20,25 +20,19 @@ const FeedIn = z.object({
 });
 
 const Body = z.object({
-  sessionId: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/),
+  sessionId: z.string().regex(SESSION_ID_RE),
   tickers: z.array(z.string().trim().toUpperCase().regex(TICKER_RE, "not an NSE symbol")).min(1).max(5),
   feed: z.array(FeedIn).max(20).default([]),
   refreshData: z.boolean().optional(),
 });
-
-function ipOf(req: NextRequest): string {
-  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || "local";
-}
 
 export async function POST(req: NextRequest) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return Response.json({ error: "Invalid request", issues: parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`) }, { status: 400 });
   }
-  const rl = await rateLimit(`analyze:${ipOf(req)}`, 20, 3600);
-  if (!rl.ok) {
-    return Response.json({ error: `Too many runs from this network. Try again in ${rl.retryInSec} seconds.`, retryInSec: rl.retryInSec }, { status: 429, headers: { "Retry-After": String(rl.retryInSec) } });
-  }
+  const rl = await rateLimit(`analyze:${clientIp(req)}`, 20, 3600);
+  if (!rl.ok) return tooManyRequests(rl, "Too many runs from this network.");
   const { sessionId, tickers, feed, refreshData } = parsed.data;
   const unknown = (await Promise.all(tickers.map(async (t) => ((await isListed(t)) ? null : t)))).filter(Boolean);
   if (unknown.length) {

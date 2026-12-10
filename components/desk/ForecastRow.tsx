@@ -77,21 +77,6 @@ function Transcript({ memos }: { memos: DeskMemo[] }) {
   );
 }
 
-/** Renders text with "[E14]" references as source marks. */
-export function Cited({ text, evidence, indexOf }: { text: string; evidence: Map<string, EvidenceItem>; indexOf: (id: string) => number }) {
-  const parts = text.split(/(\[E\d+\])/g);
-  return (
-    <>
-      {parts.map((part, i) => {
-        const m = part.match(/^\[(E\d+)\]$/);
-        if (!m) return <span key={i}>{part.replace(/\s+([.,;:])/g, "$1")}</span>;
-        const ev = evidence.get(m[1]);
-        return ev ? <SourceMark key={i} ev={ev} quote="" index={indexOf(m[1])} /> : null;
-      })}
-    </>
-  );
-}
-
 /**
  * The second layer, for people who want to check the work: the meter with the base rate,
  * every cited reason and risk, claims the checker removed, and the debate itself.

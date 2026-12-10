@@ -3,11 +3,23 @@
 
 import { kvIncr } from "@/lib/store/redis";
 
-export async function rateLimit(
-  key: string,
-  limit: number,
-  windowSec: number,
-): Promise<{ ok: boolean; retryInSec: number }> {
+/** A browser session id: 8–64 letters, digits, "_" or "-". */
+export const SESSION_ID_RE = /^[A-Za-z0-9_-]{8,64}$/;
+
+export interface RateLimitResult {
+  ok: boolean;
+  retryInSec: number;
+}
+
+/** The same 429 reply from every route: a plain message plus the Retry-After header. */
+export function tooManyRequests(rl: RateLimitResult, message = "Too many requests."): Response {
+  return Response.json(
+    { error: `${message} Try again in ${rl.retryInSec} seconds.`, retryInSec: rl.retryInSec },
+    { status: 429, headers: { "Retry-After": String(rl.retryInSec) } },
+  );
+}
+
+export async function rateLimit(key: string, limit: number, windowSec: number): Promise<RateLimitResult> {
   const bucket = Math.floor(Date.now() / 1000 / windowSec);
   const n = await kvIncr(`rl:${key}:${bucket}`, windowSec);
   if (n <= limit) return { ok: true, retryInSec: 0 };

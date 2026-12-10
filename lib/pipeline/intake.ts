@@ -10,7 +10,8 @@ import { tierFor, isSerious, eventTypeOf, hostOf } from "@/lib/guard/trust";
 import { detectHype } from "@/lib/guard/hype";
 import { verifyClaim } from "@/lib/guard/verify";
 import { safeFetchText } from "@/lib/guard/fetchUrl";
-import { assignIds } from "@/lib/evidence/store";
+import { assignIds, evidenceKey } from "@/lib/evidence/store";
+import { shorten } from "@/lib/format";
 import { callAgent, type CallUsage } from "@/lib/llm";
 import { getProfile } from "@/lib/agents/profiles.generated";
 import { ChiefTriage, ScoutExtraction, SentinelVerdict } from "@/lib/schemas";
@@ -38,7 +39,6 @@ interface Decided {
   passages: string[];
 }
 
-const short = (s: string, n = 70) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 function sentences(text: string, maxPassages = 4): string[] {
   const parts = text.replace(/\s+/g, " ").split(/(?<=[.!?।])\s+/).filter(Boolean);
@@ -131,7 +131,7 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
         x.cached = { ...base, status: "admitted", statusReason: `Accepted: the link comes from a trusted ${base.tier === "T1" ? "regulator or exchange" : "major news outlet"}.` };
         return;
       }
-      emit(memo({ runId, from: "verifier", kind: "request", stage: "guard", text: `Checking “${short(it.headline)}” against NSE announcements and major news…` }));
+      emit(memo({ runId, from: "verifier", kind: "request", stage: "guard", text: `Checking “${shorten(it.headline, 70)}” against NSE announcements and major news…` }));
       const { verdict, usage } = await verifyClaim({ ...it, scopes }, scan.cleanText);
       if (usage) ctx.usage(usage);
       if (verdict.verdict === "CONFIRMED") {
@@ -229,12 +229,20 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
       }
     }
   });
-  const withIds = assignIds(raw, ctx.evidence);
-  const fresh2 = withIds.filter((e) => !ctx.evidence.some((x) => x.id === e.id));
-  withIds.forEach((e, i) => {
-    const idx = owner[i];
-    if (idx >= 0 && !feed[idx].evidenceId) feed[idx] = { ...feed[idx], evidenceId: e.id };
+  // assignIds drops duplicates, so its output can be shorter than `raw`: match each item back to
+  // its tip by content key, never by position.
+  const ownerByKey = new Map<string, number>();
+  raw.forEach((r, i) => {
+    const k = evidenceKey(r);
+    if (!ownerByKey.has(k)) ownerByKey.set(k, owner[i]);
   });
+  const withIds = assignIds(raw, ctx.evidence);
+  const known = new Set(ctx.evidence.map((x) => x.id));
+  const newEvidence = withIds.filter((e) => !known.has(e.id));
+  for (const e of withIds) {
+    const idx = ownerByKey.get(evidenceKey(e)) ?? -1;
+    if (idx >= 0 && !feed[idx].evidenceId) feed[idx] = { ...feed[idx], evidenceId: e.id };
+  }
 
   for (const f of feed) {
     const tag = f.status === "admitted" ? "Accepted" : f.status === "quarantined" ? "Set aside" : "Held back";
@@ -244,7 +252,7 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
         from: f.status === "quarantined" && f.scan?.flagged ? "sentinel" : "verifier",
         kind: "verdict",
         stage: "guard",
-        text: `${tag}: “${short(f.headline)}”. ${f.statusReason}`,
+        text: `${tag}: “${shorten(f.headline, 70)}”. ${f.statusReason}`,
         payload: { feedItemId: f.id, status: f.status, verification: f.verification, hiddenText: f.scan?.hiddenText ?? [] },
         evidenceIds: f.evidenceId ? [f.evidenceId] : [],
       }),
@@ -253,5 +261,5 @@ export async function runIntake(feedIn: FeedItem[], ctx: IntakeCtx): Promise<{ f
       emit(memo({ runId, from: "chief", kind: "result", stage: "guard", text: `This tip affects ${(f.scopes ?? []).join(", ")} (${f.eventType ?? "other"}).`, evidenceIds: f.evidenceId ? [f.evidenceId] : [] }));
     }
   }
-  return { feed, evidence: fresh2 };
+  return { feed, evidence: newEvidence };
 }

@@ -16,10 +16,6 @@ export function cached<T>(key: string, fn: () => Promise<T>, ttlMs = MARKET_TTL_
   return value;
 }
 
-export function clearCache(): void {
-  store.clear();
-}
-
 /** Rejects after ms with a clear message. */
 export function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;

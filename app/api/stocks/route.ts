@@ -3,12 +3,12 @@
 
 import { listedStocks } from "@/lib/data/listed";
 import { cleanCompanyName } from "@/lib/data/universe";
-import { clientIp, rateLimit } from "@/lib/ratelimit";
+import { clientIp, rateLimit, tooManyRequests } from "@/lib/ratelimit";
 
 export async function GET(req: Request) {
   const rl = await rateLimit(`stocks:${clientIp(req)}`, 60, 60);
   if (!rl.ok) {
-    return Response.json({ error: `Too many requests. Try again in ${rl.retryInSec} seconds.` }, { status: 429, headers: { "Retry-After": String(rl.retryInSec) } });
+    return tooManyRequests(rl);
   }
   const { rows, live } = await listedStocks();
   return Response.json(

@@ -79,7 +79,6 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
 
   // Load session id, feed and the last result from this browser. localStorage only exists after
   // mount (the page is server-rendered), so this one-time sync from storage must run in an effect.
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     let sid = "demo";
     if (!demo) {
@@ -120,7 +119,6 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
       tickers: result?.tickers.length ? result.tickers : s.tickers, view, focus, tipId: saved?.tipId ?? null,
     }));
   }, [demo, demoState]);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   // Persist the feed and where the user is.
   useEffect(() => {
@@ -176,6 +174,7 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
     const ac = new AbortController();
     abortRef.current = ac;
     setState((s) => ({ ...s, phase: "running", stage: "gather", memos: [], error: null, previous: s.result }));
+    let finished = false; // set by a "result" or "error" event
     try {
       for await (const ev of streamAnalyze(
         { sessionId: args.sessionId, tickers: args.tickers, feed: args.feed, refreshData: args.refreshData },
@@ -184,6 +183,7 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
         if (ev.type === "memo") setState((s) => ({ ...s, stage: ev.memo.stage, memos: [...s.memos, ev.memo] }));
         else if (ev.type === "stage") setState((s) => ({ ...s, stage: ev.stage }));
         else if (ev.type === "result") {
+          finished = true;
           registerStocks(ev.result.stocks);
           try {
             localStorage.setItem(resultKey(args.sessionId), JSON.stringify(ev.result));
@@ -192,8 +192,13 @@ export function useDesk(opts: { demo: boolean; demoState?: DemoState; initialLan
           }
           setState((s) => ({ ...s, phase: "done", stage: "done", result: ev.result, feed: ev.result.feed.length ? ev.result.feed : s.feed }));
         } else if (ev.type === "error") {
+          finished = true;
           setState((s) => ({ ...s, phase: "error", error: { message: ev.message, retryInSec: ev.retryInSec } }));
         }
+      }
+      // The server was cut off (e.g. the 300 s limit) before sending a result: never stay on "running".
+      if (!finished && !ac.signal.aborted) {
+        setState((s) => ({ ...s, phase: "error", error: { message: "The connection closed before the desk finished. Please try again." } }));
       }
     } catch (e) {
       if ((e as Error).name === "AbortError") return;

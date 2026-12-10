@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, RefreshCw } from "lucide-react";
 import type { FeedItem, Ticker } from "@/lib/types";
 import type { Lang } from "@/lib/i18n";
@@ -69,21 +69,27 @@ function DeskBody({ desk, initialOpen }: { desk: ReturnType<typeof useDesk>; ini
     setRetryIn(busyFor);
   }
 
+  // Latest `run`, so the countdown below can call it without restarting when it changes.
+  const runRef = useRef(run);
+  useEffect(() => {
+    runRef.current = run;
+  }, [run]);
+
+  // "Desk is busy" countdown: tick once a second, then retry. Restarts only on a new error.
   useEffect(() => {
     if (!busyFor) return;
+    let left = busyFor;
     const id = window.setInterval(() => {
-      setRetryIn((s) => {
-        if (s === null) return null;
-        if (s <= 1) {
-          window.clearInterval(id);
-          void run();
-          return null;
-        }
-        return s - 1;
-      });
+      left -= 1;
+      if (left > 0) {
+        setRetryIn(left);
+        return;
+      }
+      window.clearInterval(id);
+      setRetryIn(null);
+      void runRef.current();
     }, 1000);
     return () => window.clearInterval(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `run` is stable; restart only on a new error
   }, [busyFor, state.error]);
 
   const tip: FeedItem | undefined = state.tipId

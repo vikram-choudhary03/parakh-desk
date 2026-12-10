@@ -6,8 +6,17 @@ import { buildSystemPrompt } from "@/lib/agents/prompt";
 import { toJsonSchema } from "@/lib/schemas";
 import { geminiCall, type RawCall } from "./gemini";
 import { groqAvailable, groqCall } from "./groq";
-import { limiters } from "./limiter";
+import { envNumber, limiters } from "./limiter";
 import { listPriceUsd } from "./pricing";
+
+/** The last-resort model for every agent. */
+export const FALLBACK_MODEL = "gemini-3.5-flash-lite";
+/** Rough characters per token, used to estimate a prompt's size before sending it. */
+const CHARS_PER_TOKEN = 3.5;
+/** Room left for the model's answer when estimating a call's tokens. */
+const ANSWER_TOKENS = 1500;
+/** How long to ask the user to wait when every provider is rate-limited. */
+const BUSY_RETRY_SEC = 60;
 
 export interface CallUsage {
   provider: string;
@@ -37,7 +46,7 @@ function targets(p: AgentProfile): Target[] {
   if (p.provider === "gemini" || p.provider === "groq") list.push({ provider: p.provider, model: p.model });
   if (p.fallback) list.push(p.fallback);
   // Gemini Flash-Lite is the last resort for every LLM agent.
-  list.push({ provider: "gemini", model: "gemini-3.5-flash-lite" });
+  list.push({ provider: "gemini", model: FALLBACK_MODEL });
   const seen = new Set<string>();
   return list.filter((t) => {
     if (t.provider === "groq" && !groqAvailable()) return false;
@@ -84,8 +93,8 @@ export async function callAgent<S extends z.ZodType>(opts: {
   const jsonSchema = toJsonSchema(schema);
   // Groq's free tier allows 8,000 tokens per minute per model (prompt + answer).
   // Prompts that cannot fit go straight to Gemini instead of failing first.
-  const estTokens = Math.ceil((system.length + input.length + JSON.stringify(jsonSchema).length) / 3.5) + 1500;
-  const groqBudget = Number(process.env.GROQ_TOKENS_PER_CALL ?? 7000);
+  const estTokens = Math.ceil((system.length + input.length + JSON.stringify(jsonSchema).length) / CHARS_PER_TOKEN) + ANSWER_TOKENS;
+  const groqBudget = envNumber(process.env.GROQ_TOKENS_PER_CALL, 7000);
   const list = targets(profile).filter((t) => t.provider !== "groq" || estTokens <= groqBudget);
   let lastErr: unknown = null;
   let busy = false;
@@ -130,6 +139,6 @@ export async function callAgent<S extends z.ZodType>(opts: {
       }
     }
   }
-  if (busy) throw new DeskBusyError(60);
+  if (busy) throw new DeskBusyError(BUSY_RETRY_SEC);
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }

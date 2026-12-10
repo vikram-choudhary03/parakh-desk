@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import type { EvidenceItem } from "@/lib/types";
 
-export function evidenceKey(item: Pick<EvidenceItem, "source" | "passages">): string {
+/** Identity of an evidence item: the same source and passage for a different stock is a different item. */
+export function evidenceKey(item: Pick<EvidenceItem, "ticker" | "source" | "passages">): string {
   return createHash("sha1")
-    .update(`${item.source}\n${item.passages[0] ?? ""}`)
+    .update(`${item.ticker}\n${item.source}\n${item.passages[0] ?? ""}`)
     .digest("hex")
     .slice(0, 16);
 }

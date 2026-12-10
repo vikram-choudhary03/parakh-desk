@@ -5,10 +5,11 @@ import type { FeedItem, Portfolio, QuantStats, StressResult } from "@/lib/types"
 import { ASSUMPTION_NOTE, INR_DOWN_5, RBI_HIKE_50BPS, type Sector } from "./sensitivities";
 import { LIMITS } from "./portfolio";
 import { portfolioVar95 } from "./var";
+import { round as roundTo } from "@/lib/quant/stats";
 
 type Series = Record<string, { date: string; close: number }[]>;
 
-const round = (x: number, dp = 4) => Math.round(x * 10 ** dp) / 10 ** dp;
+const round = (x: number, dp = 4) => roundTo(x, dp);
 
 function hasEvent(feed: FeedItem[], type: string): boolean {
   return feed.some((f) => f.status === "admitted" && f.eventType === type);
